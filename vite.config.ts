@@ -12,7 +12,7 @@ export default defineConfig({
       output: {
         manualChunks: {
           three: ['three', '@react-three/fiber', '@react-three/drei'],
-          motion: ['framer-motion'],
+          motion: ['framer-motion', 'gsap'],
         },
       },
     },

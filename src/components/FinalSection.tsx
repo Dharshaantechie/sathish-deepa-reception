@@ -1,14 +1,47 @@
-import React from 'react';
-import { motion } from 'framer-motion';
+import React, { useEffect, useRef } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { RotateCcw, Share2 } from 'lucide-react';
 import { INVITATION } from '../data/invitation';
 import { BrihadeeswararSilhouette, CholaDivider, Kuthuvilakku } from './CholaMotifs';
+
+gsap.registerPlugin(ScrollTrigger);
 
 interface FinalSectionProps {
   onReplayIntro: () => void;
 }
 
 export const FinalSection: React.FC<FinalSectionProps> = ({ onReplayIntro }) => {
+  const footerRef = useRef<HTMLElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced || !footerRef.current || !contentRef.current) return;
+
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        contentRef.current,
+        { opacity: 0.12, y: 60, scale: 0.92, rotateX: 16, transformPerspective: 1100 },
+        {
+          opacity: 1,
+          y: 0,
+          scale: 1,
+          rotateX: 0,
+          ease: 'power2.out',
+          scrollTrigger: {
+            trigger: footerRef.current,
+            start: 'top 85%',
+            end: 'top 35%',
+            scrub: 0.8,
+          },
+        }
+      );
+    }, footerRef);
+
+    return () => ctx.revert();
+  }, []);
+
   const shareUrl = typeof window !== 'undefined' ? window.location.href : '';
   const whatsappText = encodeURIComponent(
     `You are cordially invited to the Wedding Reception of ${INVITATION.groomDisplay} & ${INVITATION.brideDisplay}\n` +
@@ -19,21 +52,25 @@ export const FinalSection: React.FC<FinalSectionProps> = ({ onReplayIntro }) => 
   );
 
   return (
-    <footer className="relative overflow-hidden bg-gradient-to-b from-[#15100D] via-[#26070D] to-[#120407] pt-24 pb-28 sm:pt-32 sm:pb-32 px-5 text-center">
-      {/* Brihadeeswarar-inspired stepped vimana silhouette backdrop */}
-      <BrihadeeswararSilhouette className="absolute inset-x-0 bottom-0 h-[78%] w-full opacity-55" />
+    <footer
+      ref={footerRef}
+      className="relative overflow-hidden pt-28 pb-32 sm:pt-36 sm:pb-36 px-5 text-center perspective-1200"
+      style={{
+        background:
+          'linear-gradient(180deg, rgba(20,7,9,0.52) 0%, rgba(38,7,13,0.48) 55%, rgba(18,4,7,0.78) 100%)',
+      }}
+    >
+      {/* Subtle Brihadeeswarar-inspired stepped vimana silhouette accent blending with 3D sanctum */}
+      <BrihadeeswararSilhouette className="absolute inset-x-0 bottom-0 h-[78%] w-full opacity-40" />
 
-      <div className="relative z-10 mx-auto flex max-w-3xl flex-col items-center">
-        <motion.div
-          initial={{ opacity: 0, y: 26 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.3 }}
-          transition={{ duration: 0.9 }}
-          className="flex flex-col items-center"
-        >
+      <div
+        ref={contentRef}
+        className="relative z-10 mx-auto flex max-w-3xl flex-col items-center preserve-3d will-change-transform"
+      >
+        <div className="flex flex-col items-center">
           <div className="flex items-end gap-5 sm:gap-8">
             <Kuthuvilakku className="w-8 sm:w-10" />
-            <div className="flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-full border border-[#D4AF62]/70 bg-[#350B12]/75 shadow-[0_0_30px_rgba(212,175,98,0.28)]">
+            <div className="flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-full border border-[#D4AF62]/70 bg-[#350B12]/78 shadow-[0_0_34px_rgba(212,175,98,0.34)] backdrop-blur-sm">
               <span className="font-display text-lg sm:text-2xl text-gold-shimmer">
                 {INVITATION.coupleMonogram}
               </span>
@@ -57,15 +94,15 @@ export const FinalSection: React.FC<FinalSectionProps> = ({ onReplayIntro }) => 
             With Love &amp; Gratitude
           </p>
 
-          <h3 className="mt-3 font-display text-2xl sm:text-4xl md:text-5xl tracking-[0.06em] text-gold-shimmer drop-shadow-[0_4px_20px_rgba(0,0,0,0.9)]">
+          <h3 className="mt-3 font-display text-2xl sm:text-4xl md:text-5xl tracking-[0.06em] text-gold-shimmer text-3d-gold">
             {INVITATION.groom}
           </h3>
           <span className="my-1 font-display text-xl sm:text-2xl text-[#D4AF62]">&amp;</span>
-          <h3 className="font-display text-2xl sm:text-4xl md:text-5xl tracking-[0.06em] text-gold-shimmer drop-shadow-[0_4px_20px_rgba(0,0,0,0.9)]">
+          <h3 className="font-display text-2xl sm:text-4xl md:text-5xl tracking-[0.06em] text-gold-shimmer text-3d-gold">
             {INVITATION.bride}
           </h3>
 
-          <p className="mt-5 font-royal text-xs tracking-[0.26em] uppercase text-[#F5EBD7]/75">
+          <p className="mt-5 font-royal text-xs tracking-[0.26em] uppercase text-[#F5EBD7]/85">
             {INVITATION.dateDisplay} &bull; {INVITATION.venue}
           </p>
 
@@ -89,7 +126,7 @@ export const FinalSection: React.FC<FinalSectionProps> = ({ onReplayIntro }) => 
               Replay Temple Opening
             </button>
           </div>
-        </motion.div>
+        </div>
 
         <p className="mt-14 font-body text-xs tracking-widest uppercase text-[#EED290]/75">
           Inspired by the timeless architectural heritage of Thanjavur

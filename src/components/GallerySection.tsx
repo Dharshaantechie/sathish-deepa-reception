@@ -1,8 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Expand, X } from 'lucide-react';
 import { INVITATION } from '../data/invitation';
 import { CholaDivider, CornerOrnament } from './CholaMotifs';
+
+gsap.registerPlugin(ScrollTrigger);
 
 interface PhotoItem {
   id: string;
@@ -12,7 +16,6 @@ interface PhotoItem {
   captionTa: string;
   objectPosition: string;
   aspectClass: string;
-  extraScale?: string;
 }
 
 const COUPLE_PHOTOS: PhotoItem[] = [
@@ -31,7 +34,6 @@ const COUPLE_PHOTOS: PhotoItem[] = [
     alt: 'Sathish Kumar and Deepa Dharshini smiling warmly together',
     captionEn: 'Forever Begins Here',
     captionTa: 'என்றென்றும் இணைந்திருக்கும் அன்பு',
-    // Gently frames both Sathish and Deepa without cropping faces or heads
     objectPosition: 'object-[36%_18%]',
     aspectClass: 'aspect-[4/4.4]',
   },
@@ -39,6 +41,10 @@ const COUPLE_PHOTOS: PhotoItem[] = [
 
 export const GallerySection: React.FC = () => {
   const [selected, setSelected] = useState<PhotoItem | null>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  const headingRef = useRef<HTMLDivElement>(null);
+  const cardLeftRef = useRef<HTMLDivElement>(null);
+  const cardRightRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -48,93 +54,186 @@ export const GallerySection: React.FC = () => {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  // GSAP ScrollTrigger: reveal Photo 1 & Photo 2 from distinct 3D perspective depths
+  useEffect(() => {
+    const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced || !sectionRef.current) return;
+
+    const ctx = gsap.context(() => {
+      if (headingRef.current) {
+        gsap.fromTo(
+          headingRef.current,
+          { opacity: 0.1, y: 42, rotateX: 24, transformPerspective: 1000 },
+          {
+            opacity: 1,
+            y: 0,
+            rotateX: 0,
+            ease: 'power2.out',
+            scrollTrigger: {
+              trigger: sectionRef.current,
+              start: 'top 84%',
+              end: 'top 42%',
+              scrub: 0.75,
+            },
+          }
+        );
+      }
+
+      if (cardLeftRef.current) {
+        gsap.fromTo(
+          cardLeftRef.current,
+          {
+            opacity: 0.12,
+            x: -56,
+            y: 64,
+            scale: 0.86,
+            rotateY: 26,
+            rotateX: 8,
+            transformPerspective: 1200,
+          },
+          {
+            opacity: 1,
+            x: 0,
+            y: 0,
+            scale: 1,
+            rotateY: 0,
+            rotateX: 0,
+            ease: 'power2.out',
+            scrollTrigger: {
+              trigger: cardLeftRef.current,
+              start: 'top 92%',
+              end: 'top 38%',
+              scrub: 0.85,
+            },
+          }
+        );
+      }
+
+      if (cardRightRef.current) {
+        gsap.fromTo(
+          cardRightRef.current,
+          {
+            opacity: 0.12,
+            x: 56,
+            y: 88,
+            scale: 0.86,
+            rotateY: -26,
+            rotateX: 8,
+            transformPerspective: 1200,
+          },
+          {
+            opacity: 1,
+            x: 0,
+            y: 0,
+            scale: 1,
+            rotateY: 0,
+            rotateX: 0,
+            ease: 'power2.out',
+            scrollTrigger: {
+              trigger: cardRightRef.current,
+              start: 'top 94%',
+              end: 'top 38%',
+              scrub: 0.85,
+            },
+          }
+        );
+      }
+    }, sectionRef);
+
+    return () => ctx.revert();
+  }, []);
+
   return (
     <section
+      ref={sectionRef}
       id="gallery"
-      className="relative overflow-hidden bg-chola-stone py-20 sm:py-28 px-4 sm:px-6"
+      className="relative overflow-hidden py-24 sm:py-32 px-4 sm:px-6 perspective-1200"
+      style={{
+        background:
+          'linear-gradient(180deg, rgba(20,7,9,0.52) 0%, rgba(21,16,13,0.34) 50%, rgba(20,7,9,0.56) 100%)',
+      }}
     >
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-[#15100D] to-transparent" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#15100D] to-transparent" />
-
       <div className="relative z-10 mx-auto max-w-5xl">
         {/* Heading */}
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.25 }}
-          transition={{ duration: 0.85 }}
-          className="flex flex-col items-center text-center"
+        <div
+          ref={headingRef}
+          className="flex flex-col items-center text-center preserve-3d will-change-transform"
         >
-          <p className="font-royal text-[11px] sm:text-xs tracking-[0.4em] uppercase text-[#D4AF62]">
+          <p className="font-royal text-[11px] sm:text-xs tracking-[0.4em] uppercase text-[#EED290] drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
             Cherished Portraits
           </p>
-          <h2 className="mt-2 font-royal text-2xl sm:text-4xl md:text-5xl tracking-[0.16em] text-gold-foil">
+          <h2 className="mt-2 font-royal text-2xl sm:text-4xl md:text-5xl tracking-[0.16em] text-gold-foil text-3d-gold">
             Sathish &amp; Deepa
           </h2>
           <CholaDivider className="mt-3" />
-          <p className="mt-3 max-w-lg font-body text-base sm:text-xl italic text-[#F5EBD7]/82">
+          <p className="mt-3 max-w-lg font-body text-base sm:text-xl italic text-[#F5EBD7]/90 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
             Moments captured from our journey toward a lifetime together. Tap any portrait to view full screen.
           </p>
-        </motion.div>
+        </div>
 
-        {/* Two genuine uploaded couple photographs in 3D antique gold frames */}
-        <div className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-10 perspective-1200">
+        {/* Two genuine uploaded couple photographs entering from 3D depth */}
+        <div className="mt-14 grid grid-cols-1 gap-9 md:grid-cols-2 md:gap-12 perspective-1200">
           {COUPLE_PHOTOS.map((photo, idx) => (
-            <motion.figure
+            <div
               key={photo.id}
-              initial={{ opacity: 0, y: 36, rotateY: idx === 0 ? 5 : -5 }}
-              whileInView={{ opacity: 1, y: 0, rotateY: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.9, delay: idx * 0.14, ease: [0.22, 1, 0.36, 1] }}
-              whileHover={{ y: -6, rotateX: 2, rotateY: idx === 0 ? 2 : -2 }}
-              className="group relative"
+              ref={idx === 0 ? cardLeftRef : cardRightRef}
+              className="preserve-3d will-change-transform"
             >
-              <button
-                type="button"
-                onClick={() => setSelected(photo)}
-                className="royal-frame block w-full overflow-hidden rounded-2xl bg-gradient-to-b from-[#350B12] to-[#15100D] p-3 sm:p-4 text-left transition shadow-[0_22px_55px_rgba(0,0,0,0.6)] cursor-pointer"
-                aria-label={`Expand photograph: ${photo.captionEn}`}
+              <motion.figure
+                whileHover={{ y: -8, rotateX: 3, rotateY: idx === 0 ? 4 : -4 }}
+                transition={{ type: 'spring', stiffness: 240, damping: 20 }}
+                className="group relative"
+                style={{ transformStyle: 'preserve-3d' }}
               >
-                <CornerOrnament position="tl" />
-                <CornerOrnament position="tr" />
-                <CornerOrnament position="bl" />
-                <CornerOrnament position="br" />
+                <button
+                  type="button"
+                  onClick={() => setSelected(photo)}
+                  className="royal-frame block w-full overflow-hidden rounded-2xl bg-gradient-to-b from-[#350B12]/94 to-[#15100D]/96 p-3 sm:p-4 text-left transition shadow-[0_28px_70px_rgba(0,0,0,0.72)] cursor-pointer"
+                  aria-label={`Expand photograph: ${photo.captionEn}`}
+                >
+                  <CornerOrnament position="tl" />
+                  <CornerOrnament position="tr" />
+                  <CornerOrnament position="bl" />
+                  <CornerOrnament position="br" />
 
-                <div className={`relative w-full overflow-hidden rounded-xl border border-[#D4AF62]/35 bg-[#15100D] ${photo.aspectClass}`}>
-                  <img
-                    src={photo.src}
-                    alt={photo.alt}
-                    loading="lazy"
-                    decoding="async"
-                    className={`h-full w-full object-cover ${photo.objectPosition} cinematic-photo-grade transition-transform duration-700 ease-out group-hover:scale-[1.045]`}
-                  />
-
-                  {/* Subtle warm gold vignette without covering faces */}
                   <div
-                    className="pointer-events-none absolute inset-0"
-                    style={{
-                      background:
-                        'linear-gradient(180deg, rgba(21,16,13,0.06) 0%, rgba(21,16,13,0) 55%, rgba(21,16,13,0.68) 100%)',
-                    }}
-                  />
+                    className={`relative w-full overflow-hidden rounded-xl border border-[#D4AF62]/35 bg-[#15100D] ${photo.aspectClass}`}
+                  >
+                    <img
+                      src={photo.src}
+                      alt={photo.alt}
+                      loading="lazy"
+                      decoding="async"
+                      className={`h-full w-full object-cover ${photo.objectPosition} cinematic-photo-grade transition-transform duration-700 ease-out group-hover:scale-[1.045]`}
+                    />
 
-                  {/* Expand icon */}
-                  <span className="absolute top-3 right-3 inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#EED290]/60 bg-[#15100D]/65 text-[#EED290] opacity-85 backdrop-blur-sm transition group-hover:scale-110 group-hover:bg-[#350B12]/90">
-                    <Expand className="h-4 w-4" />
-                  </span>
+                    {/* Subtle warm gold vignette without covering faces */}
+                    <div
+                      className="pointer-events-none absolute inset-0"
+                      style={{
+                        background:
+                          'linear-gradient(180deg, rgba(21,16,13,0.06) 0%, rgba(21,16,13,0) 55%, rgba(21,16,13,0.68) 100%)',
+                      }}
+                    />
 
-                  {/* Subtle bottom caption */}
-                  <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5">
-                    <p className="font-royal text-sm sm:text-base tracking-[0.18em] uppercase text-[#FFF1C9] drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
-                      {photo.captionEn}
-                    </p>
-                    <p className="font-tamil text-xs sm:text-sm text-[#EED290]/95 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
-                      {photo.captionTa}
-                    </p>
+                    {/* Expand icon */}
+                    <span className="absolute top-3 right-3 inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#EED290]/60 bg-[#15100D]/65 text-[#EED290] opacity-85 backdrop-blur-sm transition group-hover:scale-110 group-hover:bg-[#350B12]/90">
+                      <Expand className="h-4 w-4" />
+                    </span>
+
+                    {/* Subtle bottom caption */}
+                    <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5">
+                      <p className="font-royal text-sm sm:text-base tracking-[0.18em] uppercase text-[#FFF1C9] drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
+                        {photo.captionEn}
+                      </p>
+                      <p className="font-tamil text-xs sm:text-sm text-[#EED290]/95 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
+                        {photo.captionTa}
+                      </p>
+                    </div>
                   </div>
-                </div>
-              </button>
-            </motion.figure>
+                </button>
+              </motion.figure>
+            </div>
           ))}
         </div>
       </div>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { INVITATION } from './data/invitation';
 import { GoldParticles } from './components/GoldParticles';
+import { CholaScrollWorld3D } from './components/CholaScrollWorld3D';
 import { TempleOpening3D } from './components/TempleOpening3D';
 import { HeroSection } from './components/HeroSection';
 import { ReceptionSection } from './components/ReceptionSection';
@@ -298,8 +299,11 @@ export function App() {
           playsInline
         />
 
+        {/* Persistent 3D Chola Temple Scroll World (mounts once opening doors finish) */}
+        <CholaScrollWorld3D active={introDone} />
+
         {/* Cinematic subtle floating gold dust across the experience */}
-        <GoldParticles density={38} />
+        <GoldParticles density={32} />
 
         {/* 3D Chola Temple Door Opening Sequence */}
         {!introDone && (

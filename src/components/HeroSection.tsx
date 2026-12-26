@@ -1,8 +1,12 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ChevronDown, Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import { INVITATION } from '../data/invitation';
 import { CholaDivider, CholaPillar, TempleBell } from './CholaMotifs';
+
+gsap.registerPlugin(ScrollTrigger);
 
 interface HeroSectionProps {
   videoRef: React.RefObject<HTMLVideoElement | null>;
@@ -25,52 +29,121 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   onVideoError,
   introDone,
 }) => {
+  const sectionRef = useRef<HTMLElement>(null);
+  const videoWrapRef = useRef<HTMLDivElement>(null);
+  const leftPillarRef = useRef<HTMLDivElement>(null);
+  const rightPillarRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+
+  // GSAP ScrollTrigger: depth-based zoom on couple video, parting pillars, and receding 3D typography
+  useEffect(() => {
+    const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced || !sectionRef.current) return;
+
+    const ctx = gsap.context(() => {
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: sectionRef.current,
+          start: 'top top',
+          end: 'bottom top',
+          scrub: 0.7,
+        },
+      });
+
+      if (videoWrapRef.current) {
+        tl.to(
+          videoWrapRef.current,
+          { scale: 1.16, yPercent: 10, opacity: 0.28, ease: 'none' },
+          0
+        );
+      }
+      if (leftPillarRef.current) {
+        tl.to(leftPillarRef.current, { xPercent: -70, scale: 1.12, opacity: 0.15, ease: 'none' }, 0);
+      }
+      if (rightPillarRef.current) {
+        tl.to(rightPillarRef.current, { xPercent: 70, scale: 1.12, opacity: 0.15, ease: 'none' }, 0);
+      }
+      if (contentRef.current) {
+        tl.to(
+          contentRef.current,
+          {
+            y: -70,
+            scale: 0.9,
+            rotateX: 12,
+            opacity: 0.08,
+            transformPerspective: 1100,
+            ease: 'none',
+          },
+          0
+        );
+      }
+    }, sectionRef);
+
+    return () => ctx.revert();
+  }, []);
+
   return (
     <section
+      ref={sectionRef}
       id="hero"
-      className="relative flex min-h-[100svh] w-full flex-col items-center justify-center overflow-hidden bg-[#15100D]"
+      className="relative flex min-h-[100svh] w-full flex-col items-center justify-center overflow-hidden bg-transparent perspective-1200"
     >
-      {/* Full-screen user-uploaded couple video background */}
-      {!videoError ? (
-        <video
-          ref={videoRef}
-          src={INVITATION.media.video}
-          poster={INVITATION.media.photo1}
-          autoPlay
-          loop
-          muted={isVideoMuted}
-          playsInline
-          preload="metadata"
-          onError={onVideoError}
-          className="absolute inset-0 h-full w-full object-cover object-[50%_28%] scale-[1.02] brightness-[0.82] contrast-[1.06]"
-        />
-      ) : (
-        <img
-          src={INVITATION.media.photo1}
-          alt="Sathish Kumar and Deepa Dharshini"
-          className="absolute inset-0 h-full w-full object-cover object-[50%_22%] brightness-[0.65] contrast-[1.06]"
-        />
-      )}
+      {/* Full-screen user-uploaded couple video background with scroll depth zoom */}
+      <div
+        ref={videoWrapRef}
+        className="pointer-events-none absolute inset-0 will-change-transform"
+      >
+        {!videoError ? (
+          <video
+            ref={videoRef}
+            src={INVITATION.media.video}
+            poster={INVITATION.media.photo1}
+            autoPlay
+            loop
+            muted={isVideoMuted}
+            playsInline
+            preload="metadata"
+            onError={onVideoError}
+            className="h-full w-full object-cover object-[50%_28%] scale-[1.02] brightness-[0.82] contrast-[1.06]"
+          />
+        ) : (
+          <img
+            src={INVITATION.media.photo1}
+            alt="Sathish Kumar and Deepa Dharshini"
+            className="h-full w-full object-cover object-[50%_22%] brightness-[0.65] contrast-[1.06]"
+          />
+        )}
+      </div>
 
       {/* Balanced royal maroon-charcoal scrim — keeps video warmly visible while preserving gold text readability */}
       <div
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'linear-gradient(180deg, rgba(21,16,13,0.72) 0%, rgba(53,11,18,0.42) 38%, rgba(21,16,13,0.58) 72%, rgba(21,16,13,0.96) 100%)',
+            'linear-gradient(180deg, rgba(21,16,13,0.72) 0%, rgba(53,11,18,0.40) 38%, rgba(21,16,13,0.52) 72%, rgba(20,7,9,0.88) 100%)',
         }}
       />
       <div
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'radial-gradient(ellipse 75% 65% at 50% 50%, rgba(21,16,13,0.22) 0%, rgba(21,16,13,0.76) 100%)',
+            'radial-gradient(ellipse 75% 65% at 50% 50%, rgba(21,16,13,0.18) 0%, rgba(21,16,13,0.72) 100%)',
         }}
       />
 
-      {/* Side carved Chola temple pillars (visible on tablet/desktop) */}
-      <CholaPillar side="left" className="hidden md:block absolute left-0 top-0 h-full w-14 lg:w-20 opacity-85" />
-      <CholaPillar side="right" className="hidden md:block absolute right-0 top-0 h-full w-14 lg:w-20 opacity-85" />
+      {/* Side carved Chola temple pillars drifting apart as you travel inside */}
+      <div
+        ref={leftPillarRef}
+        className="hidden md:block pointer-events-none absolute left-0 top-0 h-full w-14 lg:w-20 opacity-85 will-change-transform"
+      >
+        <CholaPillar side="left" className="h-full w-full" />
+      </div>
+      <div
+        ref={rightPillarRef}
+        className="hidden md:block pointer-events-none absolute right-0 top-0 h-full w-14 lg:w-20 opacity-85 will-change-transform"
+      >
+        <CholaPillar side="right" className="h-full w-full" />
+      </div>
 
       {/* Hanging antique bronze temple bells */}
       <TempleBell className="absolute top-0 left-5 sm:left-14 lg:left-24 w-8 sm:w-11 opacity-85" />
@@ -100,7 +173,10 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
       </div>
 
       {/* Main Couple Introduction Typography */}
-      <div className="relative z-10 mx-auto flex max-w-4xl flex-col items-center px-6 pt-16 pb-20 text-center">
+      <div
+        ref={contentRef}
+        className="relative z-10 mx-auto flex max-w-4xl flex-col items-center px-6 pt-16 pb-20 text-center preserve-3d will-change-transform"
+      >
         <motion.p
           initial={{ opacity: 0, y: 14 }}
           animate={introDone ? { opacity: 1, y: 0 } : { opacity: 0, y: 14 }}
@@ -123,7 +199,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           initial={{ opacity: 0, y: 22 }}
           animate={introDone ? { opacity: 1, y: 0 } : { opacity: 0, y: 22 }}
           transition={{ duration: 1.0, delay: 0.35, ease: [0.22, 1, 0.36, 1] }}
-          className="mt-5 font-display text-3xl sm:text-5xl md:text-6xl lg:text-7xl tracking-[0.06em] text-gold-shimmer drop-shadow-[0_6px_26px_rgba(0,0,0,0.92)]"
+          className="mt-5 font-display text-3xl sm:text-5xl md:text-6xl lg:text-7xl tracking-[0.06em] text-gold-shimmer text-3d-gold"
         >
           {INVITATION.groom}
         </motion.h1>
@@ -145,7 +221,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           initial={{ opacity: 0, y: 22 }}
           animate={introDone ? { opacity: 1, y: 0 } : { opacity: 0, y: 22 }}
           transition={{ duration: 1.0, delay: 0.62, ease: [0.22, 1, 0.36, 1] }}
-          className="font-display text-3xl sm:text-5xl md:text-6xl lg:text-7xl tracking-[0.06em] text-gold-shimmer drop-shadow-[0_6px_26px_rgba(0,0,0,0.92)]"
+          className="font-display text-3xl sm:text-5xl md:text-6xl lg:text-7xl tracking-[0.06em] text-gold-shimmer text-3d-gold"
         >
           {INVITATION.bride}
         </motion.h2>
