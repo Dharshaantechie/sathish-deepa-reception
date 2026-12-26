@@ -10,6 +10,7 @@ import { CholaDivider } from './CholaMotifs';
 interface TempleOpening3DProps {
   onComplete: (withSound: boolean) => void;
   onEnterWithSound?: () => void;
+  onOpenSilently?: () => void;
 }
 
 /**
@@ -276,6 +277,7 @@ const CholaTempleScene: React.FC<{ progressRef: React.MutableRefObject<number> }
 export const TempleOpening3D: React.FC<TempleOpening3DProps> = ({
   onComplete,
   onEnterWithSound,
+  onOpenSilently,
 }) => {
   const [phase, setPhase] = useState<'gate' | 'opening' | 'reveal' | 'done'>('gate');
   const [webglFailed, setWebglFailed] = useState(false);
@@ -289,6 +291,8 @@ export const TempleOpening3D: React.FC<TempleOpening3DProps> = ({
     // Start audio synchronously inside the click gesture for reliable iOS/Android autoplay
     if (withSound) {
       onEnterWithSound?.();
+    } else {
+      onOpenSilently?.();
     }
     setPhase('opening');
     animStartRef.current = performance.now();
@@ -316,8 +320,10 @@ export const TempleOpening3D: React.FC<TempleOpening3DProps> = ({
   const skipIntro = () => {
     animStartRef.current = null;
     progressRef.current = 1;
+    // Start default background music immediately on first user tap without requiring a second click
+    onEnterWithSound?.();
     setPhase('done');
-    onComplete(false);
+    onComplete(true);
   };
 
   return (

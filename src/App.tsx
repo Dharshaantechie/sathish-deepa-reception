@@ -9,7 +9,7 @@ import { GallerySection } from './components/GallerySection';
 import { FinalSection } from './components/FinalSection';
 import { MediaControls } from './components/MediaControls';
 
-const DEFAULT_MUSIC_VOLUME = 0.65;
+const DEFAULT_MUSIC_VOLUME = 0.35;
 
 export function App() {
   const [introKey, setIntroKey] = useState(0);
@@ -25,6 +25,7 @@ export function App() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const fadeRafRef = useRef<number | null>(null);
   const waitingForInteractionRef = useRef(false);
+  const userPausedRef = useRef(false);
   const targetVolumeRef = useRef(DEFAULT_MUSIC_VOLUME);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -112,47 +113,53 @@ export function App() {
   }, [cancelFade]);
 
   // Play the single persistent audio element (never creates duplicates or restarts playing track)
-  const playMusic = useCallback(async () => {
-    const audio = audioRef.current;
-    if (!audio || musicError) return;
+  const playMusic = useCallback(
+    async (forceUserAction = false) => {
+      const audio = audioRef.current;
+      if (!audio || musicError) return;
+      if (!forceUserAction && userPausedRef.current) return;
+      if (forceUserAction) userPausedRef.current = false;
 
-    // If already playing smoothly, just ensure volume matches (no restart!)
-    if (!audio.paused) {
-      waitingForInteractionRef.current = false;
-      if (!audio.muted) {
-        fadeVolumeTo(audio, targetVolumeRef.current, 450);
+      // If already playing smoothly, just ensure volume matches (no restart!)
+      if (!audio.paused) {
+        waitingForInteractionRef.current = false;
+        if (!audio.muted) {
+          fadeVolumeTo(audio, targetVolumeRef.current, 450);
+        }
+        return;
       }
-      return;
-    }
 
-    // Mute background video audio so two tracks never overlap
-    if (videoRef.current && !videoRef.current.muted) {
-      videoRef.current.muted = true;
-      setIsVideoMuted(true);
-    }
+      audio.muted = isMusicMuted;
+      audio.volume = 0;
 
-    audio.muted = isMusicMuted;
-    audio.volume = 0;
-
-    try {
-      await audio.play();
-      waitingForInteractionRef.current = false;
-      if (!isMusicMuted) {
-        fadeVolumeTo(audio, targetVolumeRef.current, 1400);
+      try {
+        await audio.play();
+        waitingForInteractionRef.current = false;
+        if (!isMusicMuted) {
+          fadeVolumeTo(audio, targetVolumeRef.current, 1200);
+        }
+        triggerCelebrationToast();
+      } catch {
+        // Browser blocked autoplay — silently wait for first user interaction (no error UI)
+        waitingForInteractionRef.current = true;
       }
-      triggerCelebrationToast();
-    } catch {
-      // Browser blocked autoplay — wait patiently for user's first interaction
-      waitingForInteractionRef.current = true;
-    }
-  }, [fadeVolumeTo, isMusicMuted, musicError, triggerCelebrationToast]);
+    },
+    [fadeVolumeTo, isMusicMuted, musicError, triggerCelebrationToast]
+  );
+
+  // Attempt automatic default background playback immediately when the website opens
+  useEffect(() => {
+    void playMusic(false);
+    // Run once on initial mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Attach one-time first-interaction fallback listener when autoplay was blocked
   useEffect(() => {
     const resumeOnFirstInteraction = () => {
-      if (!waitingForInteractionRef.current) return;
+      if (!waitingForInteractionRef.current || userPausedRef.current) return;
       waitingForInteractionRef.current = false;
-      void playMusic();
+      void playMusic(false);
     };
 
     window.addEventListener('pointerdown', resumeOnFirstInteraction, { passive: true });
@@ -168,8 +175,9 @@ export function App() {
 
   const pauseMusic = useCallback(() => {
     const audio = audioRef.current;
-    if (!audio || audio.paused) return;
+    userPausedRef.current = true;
     waitingForInteractionRef.current = false;
+    if (!audio || audio.paused) return;
     fadeVolumeTo(audio, 0, 320, () => {
       audio.pause();
       // Keep volume restored on the element property ready for smooth next fade-in
@@ -183,7 +191,7 @@ export function App() {
     if (!audio.paused) {
       pauseMusic();
     } else {
-      void playMusic();
+      void playMusic(true);
     }
   }, [pauseMusic, playMusic]);
 
@@ -250,11 +258,9 @@ export function App() {
       vid.muted = nextMuted;
       if (!nextMuted) {
         vid.volume = musicVolume;
-        // Prevent overlapping video soundtrack and background music
-        pauseMusic();
       }
     }
-  }, [isVideoMuted, musicVolume, pauseMusic]);
+  }, [isVideoMuted, musicVolume]);
 
   const handleOpeningComplete = useCallback(
     (withSound: boolean) => {
@@ -267,7 +273,7 @@ export function App() {
         setIsVideoMuted(true);
       }
       if (withSound) {
-        void playMusic();
+        void playMusic(true);
       }
     },
     [playMusic]
@@ -286,8 +292,9 @@ export function App() {
         <audio
           ref={audioRef}
           src={INVITATION.media.optionalMusic}
+          autoPlay
           loop
-          preload="metadata"
+          preload="auto"
           playsInline
         />
 
@@ -299,7 +306,10 @@ export function App() {
           <TempleOpening3D
             key={introKey}
             onEnterWithSound={() => {
-              void playMusic();
+              void playMusic(true);
+            }}
+            onOpenSilently={() => {
+              pauseMusic();
             }}
             onComplete={handleOpeningComplete}
           />
