@@ -26,8 +26,8 @@ export const INVITATION = {
     photo1: './media/couple-photo-1.jpg',
     photo2: './media/couple-photo-2.jpg',
     video: './media/couple-video.mp4',
-    // Set hasCustomMusic to true after placing your MP3 at public/media/background-music.mp3
-    hasCustomMusic: false,
-    optionalMusic: './media/background-music.mp3',
+    // Original user-uploaded celebration track (copied byte-for-byte, unmodified)
+    hasCustomMusic: true,
+    optionalMusic: './media/background-music.m4a',
   },
 } as const;

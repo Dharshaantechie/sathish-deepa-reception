@@ -118,6 +118,37 @@
   animation: floatSlow 5s ease-in-out infinite;
 }
 
+@keyframes slowSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.animate-slow-spin {
+  animation: slowSpin 10s linear infinite;
+}
+
+@keyframes waveBar {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+
+.animate-wave-bar-1 {
+  transform-origin: bottom;
+  animation: waveBar 0.85s ease-in-out infinite;
+}
+.animate-wave-bar-2 {
+  transform-origin: bottom;
+  animation: waveBar 0.72s ease-in-out -0.22s infinite;
+}
+.animate-wave-bar-3 {
+  transform-origin: bottom;
+  animation: waveBar 0.94s ease-in-out -0.45s infinite;
+}
+.animate-wave-bar-4 {
+  transform-origin: bottom;
+  animation: waveBar 0.68s ease-in-out -0.12s infinite;
+}
+
 /* Chola stone subtle surface pattern */
 .bg-chola-stone {
   background-color: #15100D;
@@ -182,7 +213,12 @@
   .animate-lamp-flicker,
   .animate-bell-sway,
   .animate-bell-sway-delayed,
-  .animate-float-slow {
+  .animate-float-slow,
+  .animate-slow-spin,
+  .animate-wave-bar-1,
+  .animate-wave-bar-2,
+  .animate-wave-bar-3,
+  .animate-wave-bar-4 {
     animation: none !important;
   }
 }

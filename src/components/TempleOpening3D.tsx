@@ -9,6 +9,7 @@ import { CholaDivider } from './CholaMotifs';
 
 interface TempleOpening3DProps {
   onComplete: (withSound: boolean) => void;
+  onEnterWithSound?: () => void;
 }
 
 /**
@@ -272,7 +273,10 @@ const CholaTempleScene: React.FC<{ progressRef: React.MutableRefObject<number> }
   );
 };
 
-export const TempleOpening3D: React.FC<TempleOpening3DProps> = ({ onComplete }) => {
+export const TempleOpening3D: React.FC<TempleOpening3DProps> = ({
+  onComplete,
+  onEnterWithSound,
+}) => {
   const [phase, setPhase] = useState<'gate' | 'opening' | 'reveal' | 'done'>('gate');
   const [webglFailed, setWebglFailed] = useState(false);
   const progressRef = useRef(0);
@@ -282,6 +286,10 @@ export const TempleOpening3D: React.FC<TempleOpening3DProps> = ({ onComplete }) 
   const beginOpening = (withSound: boolean) => {
     if (phase !== 'gate') return;
     withSoundRef.current = withSound;
+    // Start audio synchronously inside the click gesture for reliable iOS/Android autoplay
+    if (withSound) {
+      onEnterWithSound?.();
+    }
     setPhase('opening');
     animStartRef.current = performance.now();
 
@@ -410,7 +418,7 @@ export const TempleOpening3D: React.FC<TempleOpening3DProps> = ({ onComplete }) 
                   className="group mt-7 inline-flex items-center gap-2.5 rounded-full border border-[#EED290]/85 bg-gradient-to-b from-[#541720]/95 to-[#25070C]/98 px-8 py-3.5 font-royal text-xs sm:text-sm tracking-[0.26em] uppercase text-[#FFF1C9] shadow-[0_0_32px_rgba(212,175,98,0.38)] transition hover:scale-[1.03] hover:shadow-[0_0_46px_rgba(238,210,144,0.58)] cursor-pointer"
                 >
                   <Volume2 className="h-4 w-4 text-[#EED290] transition group-hover:scale-110" />
-                  Enter With Music
+                  Enter Invitation
                 </button>
                 <button
                   type="button"

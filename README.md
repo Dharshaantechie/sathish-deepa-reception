@@ -13,7 +13,7 @@ A cinematic, responsive 3D wedding reception invitation inspired by the architec
 - `public/media/couple-photo-1.jpg` — Couple Photograph 1
 - `public/media/couple-photo-2.jpg` — Couple Photograph 2
 - `public/media/couple-video.mp4` — Couple Background Video (H.264/AAC)
-- `public/media/background-music.mp3` — *Optional:* Drop a custom MP3 music file here, set `hasCustomMusic: true` in `src/data/invitation.ts`, and rebuild/push; the site will play it instead of the built-in Web Audio royal temple ambience.
+- `public/media/background-music.m4a` — Original uploaded background music (copied unmodified, byte-for-byte identical, played via a single persistent looping HTML5 `<audio>` element).
 
 ## Development
 ```bash

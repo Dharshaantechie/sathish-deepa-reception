@@ -1,7 +1,6 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { INVITATION } from './data/invitation';
-import { royalAmbient } from './lib/ambientAudio';
 import { GoldParticles } from './components/GoldParticles';
 import { TempleOpening3D } from './components/TempleOpening3D';
 import { HeroSection } from './components/HeroSection';
@@ -10,74 +9,226 @@ import { GallerySection } from './components/GallerySection';
 import { FinalSection } from './components/FinalSection';
 import { MediaControls } from './components/MediaControls';
 
+const DEFAULT_MUSIC_VOLUME = 0.65;
+
 export function App() {
   const [introKey, setIntroKey] = useState(0);
   const [introDone, setIntroDone] = useState(false);
 
-  // Background video state
+  // Background video state (untouched)
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [isVideoPlaying, setIsVideoPlaying] = useState(true);
   const [isVideoMuted, setIsVideoMuted] = useState(true);
   const [videoError, setVideoError] = useState(false);
 
-  // Background music state: uses optional MP3 when configured, otherwise Web Audio Chola ambient drone
+  // Single persistent HTML5 Audio element state
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const [hasExternalMp3, setHasExternalMp3] = useState<boolean>(INVITATION.media.hasCustomMusic);
+  const fadeRafRef = useRef<number | null>(null);
+  const waitingForInteractionRef = useRef(false);
+  const targetVolumeRef = useRef(DEFAULT_MUSIC_VOLUME);
+  const toastTimerRef = useRef<number | null>(null);
+
   const [isMusicPlaying, setIsMusicPlaying] = useState(false);
-  const [musicVolume, setMusicVolume] = useState(0.45);
-  const [audioSourceLabel, setAudioSourceLabel] = useState(
-    INVITATION.media.hasCustomMusic ? 'Invitation Soundtrack' : 'Royal Temple Ambience'
+  const [isMusicMuted, setIsMusicMuted] = useState(false);
+  const [musicVolume, setMusicVolume] = useState(DEFAULT_MUSIC_VOLUME);
+  const [musicError, setMusicError] = useState(false);
+  const [showCelebrationToast, setShowCelebrationToast] = useState(false);
+
+  // Smoothly ramp audio volume to avoid sudden jumps
+  const cancelFade = useCallback(() => {
+    if (fadeRafRef.current !== null) {
+      window.cancelAnimationFrame(fadeRafRef.current);
+      fadeRafRef.current = null;
+    }
+  }, []);
+
+  const fadeVolumeTo = useCallback(
+    (audio: HTMLAudioElement, target: number, durationMs: number, onDone?: () => void) => {
+      cancelFade();
+      const startVol = audio.volume;
+      const clampedTarget = Math.max(0, Math.min(1, target));
+      const startTime = performance.now();
+
+      const step = (now: number) => {
+        const elapsed = now - startTime;
+        const progress = Math.min(1, elapsed / durationMs);
+        // Smooth ease-out curve
+        const eased = 1 - Math.pow(1 - progress, 2.2);
+        audio.volume = Math.max(0, Math.min(1, startVol + (clampedTarget - startVol) * eased));
+
+        if (progress < 1) {
+          fadeRafRef.current = window.requestAnimationFrame(step);
+        } else {
+          fadeRafRef.current = null;
+          onDone?.();
+        }
+      };
+
+      fadeRafRef.current = window.requestAnimationFrame(step);
+    },
+    [cancelFade]
   );
 
-  // Cleanup ambient synth on unmount
-  useEffect(() => {
-    return () => {
-      royalAmbient.pause();
-    };
+  // Show the subtle "Enjoy the Celebration" pill gently when music starts
+  const triggerCelebrationToast = useCallback(() => {
+    setShowCelebrationToast(true);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setShowCelebrationToast(false);
+      toastTimerRef.current = null;
+    }, 6500);
   }, []);
 
-  const startMusic = useCallback(async () => {
-    if (hasExternalMp3 && audioRef.current) {
-      audioRef.current.volume = musicVolume;
-      try {
-        await audioRef.current.play();
-        setIsMusicPlaying(true);
-        return;
-      } catch {
-        // Fallback to Web Audio if audio file failed
+  // Keep React playback state strictly synced with the single persistent <audio> element
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    const handlePlay = () => setIsMusicPlaying(true);
+    const handlePause = () => setIsMusicPlaying(false);
+    const handleError = () => {
+      setMusicError(true);
+      setIsMusicPlaying(false);
+    };
+    const handleCanPlay = () => setMusicError(false);
+
+    audio.addEventListener('play', handlePlay);
+    audio.addEventListener('pause', handlePause);
+    audio.addEventListener('error', handleError);
+    audio.addEventListener('canplay', handleCanPlay);
+
+    return () => {
+      audio.removeEventListener('play', handlePlay);
+      audio.removeEventListener('pause', handlePause);
+      audio.removeEventListener('error', handleError);
+      audio.removeEventListener('canplay', handleCanPlay);
+      cancelFade();
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
       }
+    };
+  }, [cancelFade]);
+
+  // Play the single persistent audio element (never creates duplicates or restarts playing track)
+  const playMusic = useCallback(async () => {
+    const audio = audioRef.current;
+    if (!audio || musicError) return;
+
+    // If already playing smoothly, just ensure volume matches (no restart!)
+    if (!audio.paused) {
+      waitingForInteractionRef.current = false;
+      if (!audio.muted) {
+        fadeVolumeTo(audio, targetVolumeRef.current, 450);
+      }
+      return;
     }
-    royalAmbient.start(musicVolume);
-    setIsMusicPlaying(true);
-    setAudioSourceLabel('Royal Temple Ambience');
-  }, [hasExternalMp3, musicVolume]);
+
+    // Mute background video audio so two tracks never overlap
+    if (videoRef.current && !videoRef.current.muted) {
+      videoRef.current.muted = true;
+      setIsVideoMuted(true);
+    }
+
+    audio.muted = isMusicMuted;
+    audio.volume = 0;
+
+    try {
+      await audio.play();
+      waitingForInteractionRef.current = false;
+      if (!isMusicMuted) {
+        fadeVolumeTo(audio, targetVolumeRef.current, 1400);
+      }
+      triggerCelebrationToast();
+    } catch {
+      // Browser blocked autoplay — wait patiently for user's first interaction
+      waitingForInteractionRef.current = true;
+    }
+  }, [fadeVolumeTo, isMusicMuted, musicError, triggerCelebrationToast]);
+
+  // Attach one-time first-interaction fallback listener when autoplay was blocked
+  useEffect(() => {
+    const resumeOnFirstInteraction = () => {
+      if (!waitingForInteractionRef.current) return;
+      waitingForInteractionRef.current = false;
+      void playMusic();
+    };
+
+    window.addEventListener('pointerdown', resumeOnFirstInteraction, { passive: true });
+    window.addEventListener('touchstart', resumeOnFirstInteraction, { passive: true });
+    window.addEventListener('keydown', resumeOnFirstInteraction, { passive: true });
+
+    return () => {
+      window.removeEventListener('pointerdown', resumeOnFirstInteraction);
+      window.removeEventListener('touchstart', resumeOnFirstInteraction);
+      window.removeEventListener('keydown', resumeOnFirstInteraction);
+    };
+  }, [playMusic]);
 
   const pauseMusic = useCallback(() => {
-    if (audioRef.current && !audioRef.current.paused) {
-      audioRef.current.pause();
-    }
-    royalAmbient.pause();
-    setIsMusicPlaying(false);
-  }, []);
+    const audio = audioRef.current;
+    if (!audio || audio.paused) return;
+    waitingForInteractionRef.current = false;
+    fadeVolumeTo(audio, 0, 320, () => {
+      audio.pause();
+      // Keep volume restored on the element property ready for smooth next fade-in
+      audio.volume = targetVolumeRef.current;
+    });
+  }, [fadeVolumeTo]);
 
   const handleToggleMusic = useCallback(() => {
-    if (isMusicPlaying) {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (!audio.paused) {
       pauseMusic();
     } else {
-      void startMusic();
+      void playMusic();
     }
-  }, [isMusicPlaying, pauseMusic, startMusic]);
+  }, [pauseMusic, playMusic]);
 
-  const handleVolumeChange = useCallback((v: number) => {
-    setMusicVolume(v);
-    if (audioRef.current) {
-      audioRef.current.volume = v;
+  const handleToggleMusicMute = useCallback(() => {
+    const audio = audioRef.current;
+    const nextMuted = !isMusicMuted;
+    setIsMusicMuted(nextMuted);
+    if (audio) {
+      if (nextMuted) {
+        fadeVolumeTo(audio, 0, 220, () => {
+          audio.muted = true;
+        });
+      } else {
+        audio.muted = false;
+        audio.volume = 0;
+        fadeVolumeTo(audio, targetVolumeRef.current, 320);
+      }
     }
-    royalAmbient.setVolume(v);
-    if (videoRef.current && !isVideoMuted) {
-      videoRef.current.volume = v;
-    }
-  }, [isVideoMuted]);
+  }, [fadeVolumeTo, isMusicMuted]);
+
+  const handleVolumeChange = useCallback(
+    (v: number) => {
+      const clamped = Math.max(0, Math.min(1, v));
+      cancelFade();
+      targetVolumeRef.current = clamped;
+      setMusicVolume(clamped);
+
+      const audio = audioRef.current;
+      if (audio) {
+        audio.volume = clamped;
+        if (clamped > 0.01 && audio.muted) {
+          audio.muted = false;
+          setIsMusicMuted(false);
+        } else if (clamped <= 0.01) {
+          audio.muted = true;
+          setIsMusicMuted(true);
+        }
+      }
+
+      if (videoRef.current && !isVideoMuted) {
+        videoRef.current.volume = clamped;
+      }
+    },
+    [cancelFade, isVideoMuted]
+  );
 
   const handleToggleVideo = useCallback(() => {
     const vid = videoRef.current;
@@ -99,26 +250,27 @@ export function App() {
       vid.muted = nextMuted;
       if (!nextMuted) {
         vid.volume = musicVolume;
-        // Avoid overlapping two soundtracks at once
-        if (isMusicPlaying) pauseMusic();
+        // Prevent overlapping video soundtrack and background music
+        pauseMusic();
       }
     }
-  }, [isVideoMuted, musicVolume, isMusicPlaying, pauseMusic]);
+  }, [isVideoMuted, musicVolume, pauseMusic]);
 
   const handleOpeningComplete = useCallback(
     (withSound: boolean) => {
       setIntroDone(true);
-      // Ensure background video plays smoothly once doors open
+      // Ensure background video plays muted smoothly without interfering with music
       if (videoRef.current) {
         videoRef.current.muted = true;
         void videoRef.current.play().catch(() => {});
         setIsVideoPlaying(true);
+        setIsVideoMuted(true);
       }
       if (withSound) {
-        void startMusic();
+        void playMusic();
       }
     },
-    [startMusic]
+    [playMusic]
   );
 
   const handleReplayIntro = useCallback(() => {
@@ -130,23 +282,27 @@ export function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="relative min-h-screen w-full bg-[#15100D] text-[#F5EBD7]">
-        {/* Optional external music element (used when background-music.mp3 is present) */}
-        {hasExternalMp3 && (
-          <audio
-            ref={audioRef}
-            src={INVITATION.media.optionalMusic}
-            loop
-            preload="none"
-            onError={() => setHasExternalMp3(false)}
-          />
-        )}
+        {/* Single persistent HTML5 Audio element — never remounts or duplicates during scrolling */}
+        <audio
+          ref={audioRef}
+          src={INVITATION.media.optionalMusic}
+          loop
+          preload="metadata"
+          playsInline
+        />
 
         {/* Cinematic subtle floating gold dust across the experience */}
         <GoldParticles density={38} />
 
         {/* 3D Chola Temple Door Opening Sequence */}
         {!introDone && (
-          <TempleOpening3D key={introKey} onComplete={handleOpeningComplete} />
+          <TempleOpening3D
+            key={introKey}
+            onEnterWithSound={() => {
+              void playMusic();
+            }}
+            onComplete={handleOpeningComplete}
+          />
         )}
 
         {/* Continuous Scroll Invitation Experience */}
@@ -166,18 +322,21 @@ export function App() {
           <FinalSection onReplayIntro={handleReplayIntro} />
         </main>
 
-        {/* Floating antique-gold music & video control bar */}
+        {/* Premium circular floating royal music control */}
         {introDone && (
           <MediaControls
             isMusicPlaying={isMusicPlaying}
             onToggleMusic={handleToggleMusic}
+            isMusicMuted={isMusicMuted}
+            onToggleMusicMute={handleToggleMusicMute}
             musicVolume={musicVolume}
             onMusicVolumeChange={handleVolumeChange}
+            musicError={musicError}
+            showCelebrationToast={showCelebrationToast}
             isVideoPlaying={isVideoPlaying}
             onToggleVideo={handleToggleVideo}
             isVideoMuted={isVideoMuted}
             onToggleVideoMute={handleToggleVideoMute}
-            audioSourceLabel={audioSourceLabel}
           />
         )}
       </div>
