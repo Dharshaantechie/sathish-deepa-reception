@@ -150,7 +150,7 @@ export const GallerySection: React.FC = () => {
       className="relative overflow-hidden py-24 sm:py-32 px-4 sm:px-6 perspective-1200"
       style={{
         background:
-          'linear-gradient(180deg, rgba(20,7,9,0.52) 0%, rgba(21,16,13,0.34) 50%, rgba(20,7,9,0.56) 100%)',
+          'linear-gradient(180deg, rgba(20,7,9,0.22) 0%, rgba(21,16,13,0.18) 50%, rgba(20,7,9,0.26) 100%)',
       }}
     >
       <div className="relative z-10 mx-auto max-w-5xl">

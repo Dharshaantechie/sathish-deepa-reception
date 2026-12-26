@@ -115,7 +115,7 @@ export const ReceptionSection: React.FC = () => {
       className="relative overflow-hidden py-24 sm:py-32 px-4 sm:px-6 perspective-1200"
       style={{
         background:
-          'linear-gradient(180deg, rgba(20,7,9,0.58) 0%, rgba(53,11,18,0.44) 50%, rgba(20,7,9,0.58) 100%)',
+          'linear-gradient(180deg, rgba(20,7,9,0.22) 0%, rgba(53,11,18,0.26) 50%, rgba(20,7,9,0.24) 100%)',
       }}
     >
       <div className="relative z-10 mx-auto max-w-4xl">
@@ -138,7 +138,7 @@ export const ReceptionSection: React.FC = () => {
 
         {/* Ornamental royal temple invitation plaque */}
         <div ref={plaqueRef} className="mt-10 preserve-3d will-change-transform">
-          <div className="royal-frame rounded-2xl bg-gradient-to-b from-[#2A090F]/88 via-[#1C0A0B]/88 to-[#15100D]/92 px-5 py-10 sm:px-12 sm:py-14 backdrop-blur-md">
+          <div className="royal-frame rounded-2xl bg-gradient-to-b from-[#2A090F]/76 via-[#1C0A0B]/74 to-[#15100D]/80 px-5 py-10 sm:px-12 sm:py-14 backdrop-blur-md">
             <CornerOrnament position="tl" />
             <CornerOrnament position="tr" />
             <CornerOrnament position="bl" />

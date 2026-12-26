@@ -43,7 +43,7 @@ export const FinalSection: React.FC = () => {
       className="relative overflow-hidden pt-28 pb-32 sm:pt-36 sm:pb-36 px-5 text-center perspective-1200"
       style={{
         background:
-          'linear-gradient(180deg, rgba(20,7,9,0.52) 0%, rgba(38,7,13,0.48) 55%, rgba(18,4,7,0.78) 100%)',
+          'linear-gradient(180deg, rgba(20,7,9,0.26) 0%, rgba(38,7,13,0.30) 55%, rgba(18,4,7,0.52) 100%)',
       }}
     >
       {/* Subtle Brihadeeswarar-inspired stepped vimana silhouette accent blending with 3D sanctum */}

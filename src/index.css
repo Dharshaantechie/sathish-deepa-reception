@@ -203,6 +203,19 @@
   filter: contrast(1.04) saturate(1.03) brightness(0.99);
 }
 
+/* Persistent full-page background video */
+video.invitation-background {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 30%;
+  z-index: 0;
+  pointer-events: none;
+  filter: brightness(0.76) contrast(1.07) saturate(1.05);
+}
+
 /* 3D perspective & depth helpers */
 .perspective-1200 {
   perspective: 1200px;

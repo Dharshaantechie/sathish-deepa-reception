@@ -9,33 +9,26 @@ import { CholaDivider, CholaPillar, TempleBell } from './CholaMotifs';
 gsap.registerPlugin(ScrollTrigger);
 
 interface HeroSectionProps {
-  videoRef: React.RefObject<HTMLVideoElement | null>;
   isVideoPlaying: boolean;
   onToggleVideo: () => void;
   isVideoMuted: boolean;
   onToggleVideoMute: () => void;
-  videoError: boolean;
-  onVideoError: () => void;
   introDone: boolean;
 }
 
 export const HeroSection: React.FC<HeroSectionProps> = ({
-  videoRef,
   isVideoPlaying,
   onToggleVideo,
   isVideoMuted,
   onToggleVideoMute,
-  videoError,
-  onVideoError,
   introDone,
 }) => {
   const sectionRef = useRef<HTMLElement>(null);
-  const videoWrapRef = useRef<HTMLDivElement>(null);
   const leftPillarRef = useRef<HTMLDivElement>(null);
   const rightPillarRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
 
-  // GSAP ScrollTrigger: depth-based zoom on couple video, parting pillars, and receding 3D typography
+  // GSAP ScrollTrigger: parting pillars and receding 3D typography (video stays fixed globally behind all sections)
   useEffect(() => {
     const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced || !sectionRef.current) return;
@@ -50,13 +43,6 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         },
       });
 
-      if (videoWrapRef.current) {
-        tl.to(
-          videoWrapRef.current,
-          { scale: 1.16, yPercent: 10, opacity: 0.28, ease: 'none' },
-          0
-        );
-      }
       if (leftPillarRef.current) {
         tl.to(leftPillarRef.current, { xPercent: -70, scale: 1.12, opacity: 0.15, ease: 'none' }, 0);
       }
@@ -88,48 +74,6 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
       id="hero"
       className="relative flex min-h-[100svh] w-full flex-col items-center justify-center overflow-hidden bg-transparent perspective-1200"
     >
-      {/* Full-screen user-uploaded couple video background with scroll depth zoom */}
-      <div
-        ref={videoWrapRef}
-        className="pointer-events-none absolute inset-0 will-change-transform"
-      >
-        {!videoError ? (
-          <video
-            ref={videoRef}
-            src={INVITATION.media.video}
-            poster={INVITATION.media.photo1}
-            autoPlay
-            loop
-            muted={isVideoMuted}
-            playsInline
-            preload="metadata"
-            onError={onVideoError}
-            className="h-full w-full object-cover object-[50%_28%] scale-[1.02] brightness-[0.82] contrast-[1.06]"
-          />
-        ) : (
-          <img
-            src={INVITATION.media.photo1}
-            alt="Sathish Kumar and Deepa Dharshini"
-            className="h-full w-full object-cover object-[50%_22%] brightness-[0.65] contrast-[1.06]"
-          />
-        )}
-      </div>
-
-      {/* Balanced royal maroon-charcoal scrim — keeps video warmly visible while preserving gold text readability */}
-      <div
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            'linear-gradient(180deg, rgba(21,16,13,0.72) 0%, rgba(53,11,18,0.40) 38%, rgba(21,16,13,0.52) 72%, rgba(20,7,9,0.88) 100%)',
-        }}
-      />
-      <div
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(ellipse 75% 65% at 50% 50%, rgba(21,16,13,0.18) 0%, rgba(21,16,13,0.72) 100%)',
-        }}
-      />
 
       {/* Side carved Chola temple pillars drifting apart as you travel inside */}
       <div

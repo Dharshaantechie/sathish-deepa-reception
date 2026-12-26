@@ -282,7 +282,48 @@ export function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="relative min-h-screen w-full bg-[#15100D] text-[#F5EBD7]">
-        {/* Single persistent HTML5 Audio element — never remounts or duplicates during scrolling */}
+        {/* Single persistent HTML5 Background Video — stays fixed and playing across ALL sections */}
+        {!videoError ? (
+          <video
+            ref={videoRef}
+            className="invitation-background"
+            src={INVITATION.media.video}
+            poster={INVITATION.media.photo1}
+            autoPlay
+            loop
+            muted={isVideoMuted}
+            playsInline
+            preload="auto"
+            onError={() => setVideoError(true)}
+          />
+        ) : (
+          <img
+            src={INVITATION.media.photo1}
+            alt="Sathish Kumar and Deepa Dharshini"
+            className="pointer-events-none fixed inset-0 z-0 h-full w-full object-cover object-[50%_24%] brightness-[0.55] contrast-[1.06]"
+            aria-hidden="true"
+          />
+        )}
+
+        {/* Subtle royal dark maroon overlay above video for crisp gold text readability across every section */}
+        <div
+          className="pointer-events-none fixed inset-0 z-[1]"
+          aria-hidden="true"
+          style={{
+            background:
+              'linear-gradient(180deg, rgba(21,10,12,0.56) 0%, rgba(53,11,18,0.44) 45%, rgba(21,10,12,0.62) 100%)',
+          }}
+        />
+        <div
+          className="pointer-events-none fixed inset-0 z-[1]"
+          aria-hidden="true"
+          style={{
+            background:
+              'radial-gradient(ellipse 85% 75% at 50% 50%, rgba(21,10,12,0.16) 0%, rgba(21,10,12,0.64) 100%)',
+          }}
+        />
+
+        {/* Single persistent HTML5 Audio element — plays independently of video & scrolling */}
         <audio
           ref={audioRef}
           src={INVITATION.media.optionalMusic}
@@ -292,7 +333,7 @@ export function App() {
           playsInline
         />
 
-        {/* Persistent 3D Chola Temple Scroll World (mounts once opening doors finish) */}
+        {/* Persistent Transparent 3D Chola Temple Scroll World layered cleanly over the video */}
         <CholaScrollWorld3D active={introDone} />
 
         {/* Cinematic subtle floating gold dust across the experience */}
@@ -314,13 +355,10 @@ export function App() {
         {/* Continuous Scroll Invitation Experience */}
         <main className="relative z-10">
           <HeroSection
-            videoRef={videoRef}
             isVideoPlaying={isVideoPlaying}
             onToggleVideo={handleToggleVideo}
             isVideoMuted={isVideoMuted}
             onToggleVideoMute={handleToggleVideoMute}
-            videoError={videoError}
-            onVideoError={() => setVideoError(true)}
             introDone={introDone}
           />
           <ReceptionSection />

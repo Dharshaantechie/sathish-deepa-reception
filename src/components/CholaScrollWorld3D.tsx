@@ -177,13 +177,12 @@ const CholaMandapamCorridor: React.FC<ScrollSceneProps> = ({ progressRef, reduce
 
   return (
     <>
-      <color attach="background" args={['#140709']} />
-      <fog attach="fog" args={['#1F080C', 6, 36]} />
+      {/* Transparent WebGL canvas so the fixed full-page background video shines through the 3D pillars */}
 
       {/* Warm royal ambient + top soft key light */}
-      <ambientLight intensity={0.42} color="#D4AF62" />
-      <directionalLight position={[0, 10, 8]} intensity={0.7} color="#F7DC9E" />
-      <hemisphereLight args={['#EED290', '#21060A', 0.48]} />
+      <ambientLight intensity={0.44} color="#D4AF62" />
+      <directionalLight position={[0, 10, 8]} intensity={0.75} color="#F7DC9E" />
+      <hemisphereLight args={['#EED290', '#21060A', 0.5]} />
 
       {/* Warm flickering lamp point lights placed rhythmically along the corridor */}
       <group ref={lampGroupRef}>
@@ -194,23 +193,11 @@ const CholaMandapamCorridor: React.FC<ScrollSceneProps> = ({ progressRef, reduce
         <pointLight position={[0, 3.2, -42]} distance={24} decay={1.5} color="#FFD97D" intensity={34} />
       </group>
 
-      {/* Polished dark granite mandapam floor with golden runner trim */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -2.85, -22]} receiveShadow>
-        <planeGeometry args={[20, 74]} />
-        <primitive object={materials.floor} attach="material" />
-      </mesh>
-      {[-3.2, 3.2].map((rx, idx) => (
+      {/* Subtle golden floor perspective runner lines (floor stays transparent so video shows through) */}
+      {[-3.4, 3.4].map((rx, idx) => (
         <mesh key={idx} rotation={[-Math.PI / 2, 0, 0]} position={[rx, -2.83, -22]}>
           <planeGeometry args={[0.14, 72]} />
           <primitive object={materials.gold} attach="material" />
-        </mesh>
-      ))}
-
-      {/* Dark maroon carved outer corridor walls */}
-      {[-7.2, 7.2].map((wx, idx) => (
-        <mesh key={idx} position={[wx, 1.4, -22]} rotation={[0, idx === 0 ? Math.PI / 2 : -Math.PI / 2, 0]}>
-          <planeGeometry args={[70, 9.2]} />
-          <primitive object={materials.stoneDark} attach="material" />
         </mesh>
       ))}
 
@@ -401,7 +388,7 @@ export const CholaScrollWorld3D: React.FC<CholaScrollWorld3DProps> = ({ active }
 
   return (
     <div
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+      className="pointer-events-none fixed inset-0 z-[2] overflow-hidden"
       aria-hidden="true"
     >
       <Canvas
@@ -410,22 +397,15 @@ export const CholaScrollWorld3D: React.FC<CholaScrollWorld3DProps> = ({ active }
         gl={{
           antialias: true,
           powerPreference: 'high-performance',
-          alpha: false,
+          alpha: true,
         }}
         onCreated={({ gl }) => {
+          gl.setClearColor(0x000000, 0);
           gl.domElement.addEventListener('webglcontextlost', () => setWebglFailed(true));
         }}
       >
         <CholaMandapamCorridor progressRef={progressRef} reducedMotion={reducedMotion} />
       </Canvas>
-      {/* Subtle maroon-charcoal depth vignette so foreground gold text always reads crisply */}
-      <div
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(ellipse 80% 70% at 50% 48%, rgba(21,16,13,0.16) 0%, rgba(21,16,13,0.56) 100%)',
-        }}
-      />
     </div>
   );
 };
