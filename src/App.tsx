@@ -377,7 +377,7 @@ export function App() {
             introDone={introDone}
           />
           <ReceptionSection />
-          <GallerySection />
+          <GallerySection onStoryPlay={pauseMusic} />
           <FinalSection />
         </main>
 

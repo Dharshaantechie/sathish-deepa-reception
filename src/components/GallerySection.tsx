@@ -2,11 +2,15 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { Expand, X } from 'lucide-react';
+import { Expand, Maximize2, Pause, Play, Volume2, VolumeX, X } from 'lucide-react';
 import { INVITATION } from '../data/invitation';
 import { CholaDivider, CornerOrnament } from './CholaMotifs';
 
 gsap.registerPlugin(ScrollTrigger);
+
+interface GallerySectionProps {
+  onStoryPlay?: () => void;
+}
 
 interface PhotoItem {
   id: string;
@@ -39,12 +43,50 @@ const COUPLE_PHOTOS: PhotoItem[] = [
   },
 ];
 
-export const GallerySection: React.FC = () => {
+export const GallerySection: React.FC<GallerySectionProps> = ({ onStoryPlay }) => {
   const [selected, setSelected] = useState<PhotoItem | null>(null);
   const sectionRef = useRef<HTMLElement>(null);
   const headingRef = useRef<HTMLDivElement>(null);
+  const filmCardRef = useRef<HTMLDivElement>(null);
+  const storyVideoRef = useRef<HTMLVideoElement | null>(null);
+  const [isStoryPlaying, setIsStoryPlaying] = useState(false);
+  const [isStoryMuted, setIsStoryMuted] = useState(false);
   const cardLeftRef = useRef<HTMLDivElement>(null);
   const cardRightRef = useRef<HTMLDivElement>(null);
+
+  const toggleStoryPlay = () => {
+    const vid = storyVideoRef.current;
+    if (!vid) return;
+    if (vid.paused) {
+      if (!vid.muted) onStoryPlay?.();
+      void vid.play().catch(() => {});
+    } else {
+      vid.pause();
+    }
+  };
+
+  const toggleStoryMute = () => {
+    const vid = storyVideoRef.current;
+    if (!vid) return;
+    const next = !vid.muted;
+    vid.muted = next;
+    setIsStoryMuted(next);
+    if (!next && !vid.paused) {
+      onStoryPlay?.();
+    }
+  };
+
+  const openStoryFullscreen = () => {
+    const vid = storyVideoRef.current as (HTMLVideoElement & {
+      webkitEnterFullscreen?: () => void;
+    }) | null;
+    if (!vid) return;
+    if (vid.requestFullscreen) {
+      void vid.requestFullscreen().catch(() => {});
+    } else if (vid.webkitEnterFullscreen) {
+      vid.webkitEnterFullscreen();
+    }
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -74,6 +116,26 @@ export const GallerySection: React.FC = () => {
               start: 'top 84%',
               end: 'top 42%',
               scrub: 0.75,
+            },
+          }
+        );
+      }
+
+      if (filmCardRef.current) {
+        gsap.fromTo(
+          filmCardRef.current,
+          { opacity: 0.14, y: 58, scale: 0.92, rotateX: 12, transformPerspective: 1200 },
+          {
+            opacity: 1,
+            y: 0,
+            scale: 1,
+            rotateX: 0,
+            ease: 'power2.out',
+            scrollTrigger: {
+              trigger: filmCardRef.current,
+              start: 'top 92%',
+              end: 'top 42%',
+              scrub: 0.85,
             },
           }
         );
@@ -167,8 +229,96 @@ export const GallerySection: React.FC = () => {
           </h2>
           <CholaDivider className="mt-3" />
           <p className="mt-3 max-w-lg font-body text-base sm:text-xl italic text-[#F5EBD7]/90 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
-            Moments captured from our journey toward a lifetime together. Tap any portrait to view full screen.
+            A Little Journey Through Our Beautiful Story
           </p>
+        </div>
+
+        {/* Animated Tamil Village Love-Story Short Film */}
+        <div
+          ref={filmCardRef}
+          className="mt-12 preserve-3d will-change-transform"
+        >
+          <div className="royal-frame relative overflow-hidden rounded-2xl bg-gradient-to-b from-[#350B12]/92 to-[#15100D]/96 p-2.5 sm:p-4 shadow-[0_28px_72px_rgba(0,0,0,0.72)]">
+            <CornerOrnament position="tl" />
+            <CornerOrnament position="tr" />
+            <CornerOrnament position="bl" />
+            <CornerOrnament position="br" />
+
+            <div className="group relative aspect-video w-full overflow-hidden rounded-xl border border-[#D4AF62]/45 bg-[#120608]">
+              <video
+                ref={storyVideoRef}
+                src={INVITATION.media.storyVideo}
+                poster={INVITATION.media.storyPoster}
+                playsInline
+                preload="metadata"
+                controls={isStoryPlaying}
+                onPlay={() => {
+                  setIsStoryPlaying(true);
+                  if (!storyVideoRef.current?.muted) onStoryPlay?.();
+                }}
+                onPause={() => setIsStoryPlaying(false)}
+                onEnded={() => setIsStoryPlaying(false)}
+                onVolumeChange={() => {
+                  const vid = storyVideoRef.current;
+                  if (vid) {
+                    setIsStoryMuted(vid.muted);
+                    if (!vid.muted && !vid.paused) onStoryPlay?.();
+                  }
+                }}
+                className="h-full w-full object-cover"
+              />
+
+              {/* Centered luxury play trigger before playback starts */}
+              {!isStoryPlaying && (
+                <button
+                  type="button"
+                  onClick={toggleStoryPlay}
+                  aria-label="Play our Tamil village love story video"
+                  className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-t from-[#15080B]/70 via-[#15080B]/20 to-[#15080B]/30 transition hover:bg-[#15080B]/40 cursor-pointer"
+                >
+                  <span className="flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-full border-2 border-[#EED290]/90 bg-[#350B12]/85 text-[#FFF1C9] shadow-[0_0_38px_rgba(212,175,98,0.5)] backdrop-blur-md transition duration-300 group-hover:scale-110">
+                    <Play className="h-7 w-7 sm:h-8 sm:w-8 ml-1 fill-[#EED290] text-[#EED290]" />
+                  </span>
+                  <span className="mt-4 rounded-full border border-[#D4AF62]/55 bg-[#1B060B]/75 px-4 py-1 font-royal text-[10px] sm:text-xs tracking-[0.26em] uppercase text-[#FFF1C9] backdrop-blur-sm">
+                    Watch Our Love Story
+                  </span>
+                </button>
+              )}
+            </div>
+
+            {/* Subtle antique-gold control bar beneath the film frame */}
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 px-1">
+              <p className="font-body text-sm sm:text-base italic text-[#EED290]/95">
+                A Beautiful Tamil Village Love Story &bull; 1:00
+              </p>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={toggleStoryPlay}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#D4AF62]/55 bg-[#2A090F]/85 px-3.5 py-1.5 font-royal text-[10px] tracking-[0.2em] uppercase text-[#FFF1C9] transition hover:border-[#EED290] cursor-pointer"
+                >
+                  {isStoryPlaying ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+                  {isStoryPlaying ? 'Pause' : 'Play'}
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleStoryMute}
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#D4AF62]/45 bg-[#15100D]/80 text-[#EED290] transition hover:border-[#EED290] cursor-pointer"
+                  aria-label={isStoryMuted ? 'Unmute story video' : 'Mute story video'}
+                >
+                  {isStoryMuted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={openStoryFullscreen}
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#D4AF62]/45 bg-[#15100D]/80 text-[#EED290] transition hover:border-[#EED290] cursor-pointer"
+                  aria-label="Open story video fullscreen"
+                >
+                  <Maximize2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* Two genuine uploaded couple photographs entering from 3D depth */}

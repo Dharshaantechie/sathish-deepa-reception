@@ -29,5 +29,8 @@ export const INVITATION = {
     // Original user-uploaded celebration track (copied byte-for-byte, unmodified)
     hasCustomMusic: true,
     optionalMusic: './media/background-music.m4a',
+    // Cherished Portraits Tamil village love-story short film
+    storyVideo: './media/cherished_portraits_sathish_deepa.mp4',
+    storyPoster: './media/cherished_portraits_poster.jpg',
   },
 } as const;
