@@ -386,11 +386,13 @@ export const CholaScrollWorld3D: React.FC<CholaScrollWorld3DProps> = ({ active }
       },
     });
 
-    // Ensure accurate bounds after images & fonts settle
-    const refreshId = window.setTimeout(() => ScrollTrigger.refresh(), 500);
+    // Ensure accurate ScrollTrigger bounds after fonts, images & opening overlay settle
+    const r1 = window.setTimeout(() => ScrollTrigger.refresh(), 180);
+    const r2 = window.setTimeout(() => ScrollTrigger.refresh(), 850);
 
     return () => {
-      window.clearTimeout(refreshId);
+      window.clearTimeout(r1);
+      window.clearTimeout(r2);
       trigger.kill();
     };
   }, [active, reducedMotion]);
