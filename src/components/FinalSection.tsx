@@ -1,17 +1,12 @@
 import React, { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { RotateCcw, Share2 } from 'lucide-react';
 import { INVITATION } from '../data/invitation';
 import { BrihadeeswararSilhouette, CholaDivider, Kuthuvilakku } from './CholaMotifs';
 
 gsap.registerPlugin(ScrollTrigger);
 
-interface FinalSectionProps {
-  onReplayIntro: () => void;
-}
-
-export const FinalSection: React.FC<FinalSectionProps> = ({ onReplayIntro }) => {
+export const FinalSection: React.FC = () => {
   const footerRef = useRef<HTMLElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
 
@@ -41,15 +36,6 @@ export const FinalSection: React.FC<FinalSectionProps> = ({ onReplayIntro }) => 
 
     return () => ctx.revert();
   }, []);
-
-  const shareUrl = typeof window !== 'undefined' ? window.location.href : '';
-  const whatsappText = encodeURIComponent(
-    `You are cordially invited to the Wedding Reception of ${INVITATION.groomDisplay} & ${INVITATION.brideDisplay}\n` +
-      `Date: ${INVITATION.dateDisplay} | Time: ${INVITATION.timeDisplay}\n` +
-      `Venue: ${INVITATION.venue}\n` +
-      `Location: ${INVITATION.mapsUrl}\n\n` +
-      `Open Invitation: ${shareUrl}`
-  );
 
   return (
     <footer
@@ -105,27 +91,6 @@ export const FinalSection: React.FC<FinalSectionProps> = ({ onReplayIntro }) => 
           <p className="mt-5 font-royal text-xs tracking-[0.26em] uppercase text-[#F5EBD7]/85">
             {INVITATION.dateDisplay} &bull; {INVITATION.venue}
           </p>
-
-          {/* Actions: Share on WhatsApp & Replay Opening */}
-          <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
-            <a
-              href={`https://wa.me/?text=${whatsappText}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-full border border-[#D4AF62]/70 bg-[#350B12]/80 px-5 py-2.5 font-royal text-xs tracking-[0.2em] uppercase text-[#FFF1C9] backdrop-blur-sm transition hover:border-[#EED290] hover:bg-[#4F151E]"
-            >
-              <Share2 className="h-3.5 w-3.5 text-[#EED290]" />
-              Share via WhatsApp
-            </a>
-            <button
-              type="button"
-              onClick={onReplayIntro}
-              className="inline-flex items-center gap-2 rounded-full border border-[#D4AF62]/40 bg-[#15100D]/70 px-5 py-2.5 font-royal text-xs tracking-[0.2em] uppercase text-[#D4AF62] backdrop-blur-sm transition hover:border-[#EED290] hover:text-[#FFF1C9] cursor-pointer"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              Replay Temple Opening
-            </button>
-          </div>
         </div>
 
         <p className="mt-14 font-body text-xs tracking-widest uppercase text-[#EED290]/75">

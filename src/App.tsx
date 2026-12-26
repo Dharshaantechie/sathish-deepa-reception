@@ -13,7 +13,6 @@ import { MediaControls } from './components/MediaControls';
 const DEFAULT_MUSIC_VOLUME = 0.35;
 
 export function App() {
-  const [introKey, setIntroKey] = useState(0);
   const [introDone, setIntroDone] = useState(false);
 
   // Background video state (untouched)
@@ -280,12 +279,6 @@ export function App() {
     [playMusic]
   );
 
-  const handleReplayIntro = useCallback(() => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    setIntroDone(false);
-    setIntroKey((k) => k + 1);
-  }, []);
-
   return (
     <MotionConfig reducedMotion="user">
       <div className="relative min-h-screen w-full bg-[#15100D] text-[#F5EBD7]">
@@ -308,7 +301,6 @@ export function App() {
         {/* 3D Chola Temple Door Opening Sequence */}
         {!introDone && (
           <TempleOpening3D
-            key={introKey}
             onEnterWithSound={() => {
               void playMusic(true);
             }}
@@ -333,7 +325,7 @@ export function App() {
           />
           <ReceptionSection />
           <GallerySection />
-          <FinalSection onReplayIntro={handleReplayIntro} />
+          <FinalSection />
         </main>
 
         {/* Premium circular floating royal music control */}
