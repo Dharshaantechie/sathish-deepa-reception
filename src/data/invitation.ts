@@ -1,0 +1,33 @@
+export const INVITATION = {
+  groom: 'SATHISH KUMAR',
+  bride: 'DEEPA DHARSHINI',
+  groomDisplay: 'Sathish Kumar',
+  brideDisplay: 'Deepa Dharshini',
+  coupleMonogram: 'S & D',
+  subtitleEn: 'Two Hearts, One Beautiful Beginning',
+  subtitleTa: 'இரு மனங்கள் இணையும் இனிய தருணம்',
+  headingEn: 'RECEPTION INVITATION',
+  headingTa: 'திருமண வரவேற்பு அழைப்பிதழ்',
+  dateDisplay: '24 JANUARY 2027',
+  dayDisplay: 'Sunday',
+  monthDisplay: 'January',
+  yearDisplay: '2027',
+  dateNumber: '24',
+  timeDisplay: '11:00 AM',
+  timeSub: 'Onwards',
+  venue: 'SRI SELVASHANTHI MAHAL',
+  venueTa: 'ஸ்ரீ செல்வசாந்தி மஹால்',
+  mapsUrl: 'https://maps.app.goo.gl/v813m2SdSGGxnhVX9',
+  // Reception timestamp in IST (+05:30)
+  receptionIso: '2027-01-24T11:00:00+05:30',
+  closingEn: 'Your Presence Will Make Our Celebration More Special.',
+  closingTa: 'தங்களின் வருகை எங்கள் மகிழ்ச்சியை மேலும் சிறப்பாக்கும்.',
+  media: {
+    photo1: './media/couple-photo-1.jpg',
+    photo2: './media/couple-photo-2.jpg',
+    video: './media/couple-video.mp4',
+    // Set hasCustomMusic to true after placing your MP3 at public/media/background-music.mp3
+    hasCustomMusic: false,
+    optionalMusic: './media/background-music.mp3',
+  },
+} as const;
