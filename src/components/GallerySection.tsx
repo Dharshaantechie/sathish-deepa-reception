@@ -10,6 +10,7 @@ gsap.registerPlugin(ScrollTrigger);
 
 interface GallerySectionProps {
   onStoryPlay?: () => void;
+  onStoryStop?: () => void;
 }
 
 interface PhotoItem {
@@ -43,7 +44,10 @@ const COUPLE_PHOTOS: PhotoItem[] = [
   },
 ];
 
-export const GallerySection: React.FC<GallerySectionProps> = ({ onStoryPlay }) => {
+export const GallerySection: React.FC<GallerySectionProps> = ({
+  onStoryPlay,
+  onStoryStop,
+}) => {
   const [selected, setSelected] = useState<PhotoItem | null>(null);
   const sectionRef = useRef<HTMLElement>(null);
   const headingRef = useRef<HTMLDivElement>(null);
@@ -59,7 +63,9 @@ export const GallerySection: React.FC<GallerySectionProps> = ({ onStoryPlay }) =
     if (!vid) return;
     if (vid.paused) {
       if (!vid.muted) onStoryPlay?.();
-      void vid.play().catch(() => {});
+      void vid.play().catch(() => {
+        onStoryStop?.();
+      });
     } else {
       vid.pause();
     }
@@ -73,6 +79,8 @@ export const GallerySection: React.FC<GallerySectionProps> = ({ onStoryPlay }) =
     setIsStoryMuted(next);
     if (!next && !vid.paused) {
       onStoryPlay?.();
+    } else if (next) {
+      onStoryStop?.();
     }
   };
 
@@ -87,6 +95,30 @@ export const GallerySection: React.FC<GallerySectionProps> = ({ onStoryPlay }) =
       vid.webkitEnterFullscreen();
     }
   };
+
+  // Automatically pause the story video when scrolled out of view (unless fullscreen)
+  // so the celebration background song smoothly resumes while scrolling away.
+  useEffect(() => {
+    const target = filmCardRef.current;
+    if (!target) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry || entry.isIntersecting) return;
+        const vid = storyVideoRef.current;
+        if (document.fullscreenElement === vid) return;
+        if (vid && !vid.paused) {
+          vid.pause();
+        }
+        onStoryStop?.();
+      },
+      { threshold: 0.15 }
+    );
+
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [onStoryStop]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -256,13 +288,23 @@ export const GallerySection: React.FC<GallerySectionProps> = ({ onStoryPlay }) =
                   setIsStoryPlaying(true);
                   if (!storyVideoRef.current?.muted) onStoryPlay?.();
                 }}
-                onPause={() => setIsStoryPlaying(false)}
-                onEnded={() => setIsStoryPlaying(false)}
+                onPause={() => {
+                  setIsStoryPlaying(false);
+                  onStoryStop?.();
+                }}
+                onEnded={() => {
+                  setIsStoryPlaying(false);
+                  onStoryStop?.();
+                }}
                 onVolumeChange={() => {
                   const vid = storyVideoRef.current;
                   if (vid) {
                     setIsStoryMuted(vid.muted);
-                    if (!vid.muted && !vid.paused) onStoryPlay?.();
+                    if (!vid.muted && !vid.paused) {
+                      onStoryPlay?.();
+                    } else if (vid.muted) {
+                      onStoryStop?.();
+                    }
                   }
                 }}
                 className="h-full w-full object-cover"

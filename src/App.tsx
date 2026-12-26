@@ -23,6 +23,7 @@ export function App() {
   const fadeRafRef = useRef<number | null>(null);
   const waitingForInteractionRef = useRef(false);
   const userPausedRef = useRef(false);
+  const duckedForStoryRef = useRef(false);
   const targetVolumeRef = useRef(DEFAULT_MUSIC_VOLUME);
   const [musicError, setMusicError] = useState(false);
 
@@ -136,6 +137,7 @@ export function App() {
   const pauseMusic = useCallback(() => {
     const audio = audioRef.current;
     userPausedRef.current = true;
+    duckedForStoryRef.current = false;
     waitingForInteractionRef.current = false;
     if (!audio || audio.paused) return;
     fadeVolumeTo(audio, 0, 320, () => {
@@ -143,6 +145,27 @@ export function App() {
       audio.volume = targetVolumeRef.current;
     });
   }, [fadeVolumeTo]);
+
+  // Temporarily pause/mute background music while the Cherished Portraits story film plays with sound
+  const handleStoryPlay = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio || userPausedRef.current) return;
+    // Remember that we ducked the song for the story film (not an explicit user silence)
+    if (!audio.paused || duckedForStoryRef.current) {
+      duckedForStoryRef.current = true;
+      fadeVolumeTo(audio, 0, 260, () => {
+        audio.pause();
+        audio.volume = targetVolumeRef.current;
+      });
+    }
+  }, [fadeVolumeTo]);
+
+  // Smoothly resume background music as soon as the story film pauses, ends, mutes, or scrolls out of view
+  const handleStoryStop = useCallback(() => {
+    if (!duckedForStoryRef.current || userPausedRef.current) return;
+    duckedForStoryRef.current = false;
+    void playMusic(false);
+  }, [playMusic]);
 
   const handleOpeningComplete = useCallback(
     (withSound: boolean) => {
@@ -251,7 +274,7 @@ export function App() {
         <main className="relative z-10">
           <HeroSection introDone={introDone} />
           <ReceptionSection />
-          <GallerySection onStoryPlay={pauseMusic} />
+          <GallerySection onStoryPlay={handleStoryPlay} onStoryStop={handleStoryStop} />
           <FinalSection />
         </main>
       </div>
