@@ -4,7 +4,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ChevronDown, Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import { INVITATION } from '../data/invitation';
-import { CholaDivider, CholaPillar, TempleBell } from './CholaMotifs';
+import { CholaDivider, TempleBell } from './CholaMotifs';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -24,11 +24,9 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   introDone,
 }) => {
   const sectionRef = useRef<HTMLElement>(null);
-  const leftPillarRef = useRef<HTMLDivElement>(null);
-  const rightPillarRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
 
-  // GSAP ScrollTrigger: parting pillars and receding 3D typography (video stays fixed globally behind all sections)
+  // GSAP ScrollTrigger: subtle depth-based 3D recession on hero typography (no pillars/columns)
   useEffect(() => {
     const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced || !sectionRef.current) return;
@@ -43,12 +41,6 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         },
       });
 
-      if (leftPillarRef.current) {
-        tl.to(leftPillarRef.current, { xPercent: -70, scale: 1.12, opacity: 0.15, ease: 'none' }, 0);
-      }
-      if (rightPillarRef.current) {
-        tl.to(rightPillarRef.current, { xPercent: 70, scale: 1.12, opacity: 0.15, ease: 'none' }, 0);
-      }
       if (contentRef.current) {
         tl.to(
           contentRef.current,
@@ -74,21 +66,6 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
       id="hero"
       className="relative flex min-h-[100svh] w-full flex-col items-center justify-center overflow-hidden bg-transparent perspective-1200"
     >
-
-      {/* Side carved Chola temple pillars drifting apart as you travel inside */}
-      <div
-        ref={leftPillarRef}
-        className="hidden md:block pointer-events-none absolute left-0 top-0 h-full w-14 lg:w-20 opacity-85 will-change-transform"
-      >
-        <CholaPillar side="left" className="h-full w-full" />
-      </div>
-      <div
-        ref={rightPillarRef}
-        className="hidden md:block pointer-events-none absolute right-0 top-0 h-full w-14 lg:w-20 opacity-85 will-change-transform"
-      >
-        <CholaPillar side="right" className="h-full w-full" />
-      </div>
-
       {/* Hanging antique bronze temple bells */}
       <TempleBell className="absolute top-0 left-5 sm:left-14 lg:left-24 w-8 sm:w-11 opacity-85" />
       <TempleBell delayed className="absolute top-0 right-5 sm:right-14 lg:right-24 w-8 sm:w-11 opacity-85" />

@@ -305,13 +305,13 @@ export function App() {
           />
         )}
 
-        {/* Subtle royal dark maroon overlay above video for crisp gold text readability across every section */}
+        {/* Rich deep royal maroon & subtle antique-gold lighting overlay above video */}
         <div
           className="pointer-events-none fixed inset-0 z-[1]"
           aria-hidden="true"
           style={{
             background:
-              'linear-gradient(180deg, rgba(21,10,12,0.56) 0%, rgba(53,11,18,0.44) 45%, rgba(21,10,12,0.62) 100%)',
+              'linear-gradient(180deg, rgba(42,9,15,0.58) 0%, rgba(53,11,18,0.50) 50%, rgba(30,7,11,0.68) 100%)',
           }}
         />
         <div
@@ -319,8 +319,23 @@ export function App() {
           aria-hidden="true"
           style={{
             background:
-              'radial-gradient(ellipse 85% 75% at 50% 50%, rgba(21,10,12,0.16) 0%, rgba(21,10,12,0.64) 100%)',
+              'radial-gradient(ellipse 75% 60% at 50% 18%, rgba(212,175,98,0.14) 0%, rgba(53,11,18,0.12) 48%, rgba(21,10,12,0.58) 100%)',
           }}
+        />
+        {/* Delicate Chola-inspired subtle ornamental dot-lattice veil */}
+        <div
+          className="pointer-events-none fixed inset-0 z-[1] opacity-35"
+          aria-hidden="true"
+          style={{
+            backgroundImage:
+              'radial-gradient(rgba(212, 175, 98, 0.22) 1px, transparent 1px)',
+            backgroundSize: '38px 38px',
+          }}
+        />
+        {/* Delicate hairline gold viewport frame border */}
+        <div
+          className="pointer-events-none fixed inset-2 sm:inset-3 z-[3] rounded-xl border border-[#D4AF62]/18"
+          aria-hidden="true"
         />
 
         {/* Single persistent HTML5 Audio element — plays independently of video & scrolling */}

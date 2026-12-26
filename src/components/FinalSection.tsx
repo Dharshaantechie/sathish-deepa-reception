@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { INVITATION } from '../data/invitation';
-import { BrihadeeswararSilhouette, CholaDivider, Kuthuvilakku } from './CholaMotifs';
+import { CholaDivider, Kuthuvilakku } from './CholaMotifs';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -46,8 +46,15 @@ export const FinalSection: React.FC = () => {
           'linear-gradient(180deg, rgba(20,7,9,0.26) 0%, rgba(38,7,13,0.30) 55%, rgba(18,4,7,0.52) 100%)',
       }}
     >
-      {/* Subtle Brihadeeswarar-inspired stepped vimana silhouette accent blending with 3D sanctum */}
-      <BrihadeeswararSilhouette className="absolute inset-x-0 bottom-0 h-[78%] w-full opacity-40" />
+      {/* Soft antique-gold radial ambient glow — uncluttered, no large architectural silhouettes */}
+      <div
+        className="pointer-events-none absolute inset-0"
+        aria-hidden="true"
+        style={{
+          background:
+            'radial-gradient(ellipse 65% 55% at 50% 60%, rgba(212,175,98,0.14) 0%, rgba(53,11,18,0.22) 55%, rgba(21,10,12,0) 100%)',
+        }}
+      />
 
       <div
         ref={contentRef}
