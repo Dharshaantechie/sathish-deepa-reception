@@ -289,7 +289,7 @@ export const GallerySection: React.FC<GallerySectionProps> = ({ onStoryPlay }) =
             {/* Subtle antique-gold control bar beneath the film frame */}
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 px-1">
               <p className="font-body text-sm sm:text-base italic text-[#EED290]/95">
-                A Beautiful Tamil Village Love Story &bull; 1:00
+                A Beautiful Tamil Village Love Story &bull; 0:56
               </p>
               <div className="flex items-center gap-2">
                 <button
