@@ -424,7 +424,7 @@ export const TempleOpening3D: React.FC<TempleOpening3DProps> = ({
                   className="group mt-7 inline-flex items-center gap-2.5 rounded-full border border-[#EED290]/85 bg-gradient-to-b from-[#541720]/95 to-[#25070C]/98 px-8 py-3.5 font-royal text-xs sm:text-sm tracking-[0.26em] uppercase text-[#FFF1C9] shadow-[0_0_32px_rgba(212,175,98,0.38)] transition hover:scale-[1.03] hover:shadow-[0_0_46px_rgba(238,210,144,0.58)] cursor-pointer"
                 >
                   <Volume2 className="h-4 w-4 text-[#EED290] transition group-hover:scale-110" />
-                  Enter Invitation
+                  BE PART OF OUR JOY
                 </button>
                 <button
                   type="button"

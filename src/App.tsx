@@ -8,17 +8,14 @@ import { HeroSection } from './components/HeroSection';
 import { ReceptionSection } from './components/ReceptionSection';
 import { GallerySection } from './components/GallerySection';
 import { FinalSection } from './components/FinalSection';
-import { MediaControls } from './components/MediaControls';
 
 const DEFAULT_MUSIC_VOLUME = 0.35;
 
 export function App() {
   const [introDone, setIntroDone] = useState(false);
 
-  // Background video state (untouched)
+  // Background video state (permanently muted, continuous loop, no pause/unmute controls)
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [isVideoPlaying, setIsVideoPlaying] = useState(true);
-  const [isVideoMuted, setIsVideoMuted] = useState(true);
   const [videoError, setVideoError] = useState(false);
 
   // Single persistent HTML5 Audio element state
@@ -27,13 +24,7 @@ export function App() {
   const waitingForInteractionRef = useRef(false);
   const userPausedRef = useRef(false);
   const targetVolumeRef = useRef(DEFAULT_MUSIC_VOLUME);
-  const toastTimerRef = useRef<number | null>(null);
-
-  const [isMusicPlaying, setIsMusicPlaying] = useState(false);
-  const [isMusicMuted, setIsMusicMuted] = useState(false);
-  const [musicVolume, setMusicVolume] = useState(DEFAULT_MUSIC_VOLUME);
   const [musicError, setMusicError] = useState(false);
-  const [showCelebrationToast, setShowCelebrationToast] = useState(false);
 
   // Smoothly ramp audio volume to avoid sudden jumps
   const cancelFade = useCallback(() => {
@@ -70,45 +61,21 @@ export function App() {
     [cancelFade]
   );
 
-  // Show the subtle "Enjoy the Celebration" pill gently when music starts
-  const triggerCelebrationToast = useCallback(() => {
-    setShowCelebrationToast(true);
-    if (toastTimerRef.current !== null) {
-      window.clearTimeout(toastTimerRef.current);
-    }
-    toastTimerRef.current = window.setTimeout(() => {
-      setShowCelebrationToast(false);
-      toastTimerRef.current = null;
-    }, 6500);
-  }, []);
-
-  // Keep React playback state strictly synced with the single persistent <audio> element
+  // Keep error state strictly synced with the single persistent <audio> element
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
 
-    const handlePlay = () => setIsMusicPlaying(true);
-    const handlePause = () => setIsMusicPlaying(false);
-    const handleError = () => {
-      setMusicError(true);
-      setIsMusicPlaying(false);
-    };
+    const handleError = () => setMusicError(true);
     const handleCanPlay = () => setMusicError(false);
 
-    audio.addEventListener('play', handlePlay);
-    audio.addEventListener('pause', handlePause);
     audio.addEventListener('error', handleError);
     audio.addEventListener('canplay', handleCanPlay);
 
     return () => {
-      audio.removeEventListener('play', handlePlay);
-      audio.removeEventListener('pause', handlePause);
       audio.removeEventListener('error', handleError);
       audio.removeEventListener('canplay', handleCanPlay);
       cancelFade();
-      if (toastTimerRef.current !== null) {
-        window.clearTimeout(toastTimerRef.current);
-      }
     };
   }, [cancelFade]);
 
@@ -120,31 +87,24 @@ export function App() {
       if (!forceUserAction && userPausedRef.current) return;
       if (forceUserAction) userPausedRef.current = false;
 
-      // If already playing smoothly, just ensure volume matches (no restart!)
       if (!audio.paused) {
         waitingForInteractionRef.current = false;
-        if (!audio.muted) {
-          fadeVolumeTo(audio, targetVolumeRef.current, 450);
-        }
+        fadeVolumeTo(audio, targetVolumeRef.current, 450);
         return;
       }
 
-      audio.muted = isMusicMuted;
+      audio.muted = false;
       audio.volume = 0;
 
       try {
         await audio.play();
         waitingForInteractionRef.current = false;
-        if (!isMusicMuted) {
-          fadeVolumeTo(audio, targetVolumeRef.current, 1200);
-        }
-        triggerCelebrationToast();
+        fadeVolumeTo(audio, targetVolumeRef.current, 1200);
       } catch {
-        // Browser blocked autoplay — silently wait for first user interaction (no error UI)
         waitingForInteractionRef.current = true;
       }
     },
-    [fadeVolumeTo, isMusicMuted, musicError, triggerCelebrationToast]
+    [fadeVolumeTo, musicError]
   );
 
   // Attempt automatic default background playback immediately when the website opens
@@ -180,97 +140,17 @@ export function App() {
     if (!audio || audio.paused) return;
     fadeVolumeTo(audio, 0, 320, () => {
       audio.pause();
-      // Keep volume restored on the element property ready for smooth next fade-in
       audio.volume = targetVolumeRef.current;
     });
   }, [fadeVolumeTo]);
 
-  const handleToggleMusic = useCallback(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    if (!audio.paused) {
-      pauseMusic();
-    } else {
-      void playMusic(true);
-    }
-  }, [pauseMusic, playMusic]);
-
-  const handleToggleMusicMute = useCallback(() => {
-    const audio = audioRef.current;
-    const nextMuted = !isMusicMuted;
-    setIsMusicMuted(nextMuted);
-    if (audio) {
-      if (nextMuted) {
-        fadeVolumeTo(audio, 0, 220, () => {
-          audio.muted = true;
-        });
-      } else {
-        audio.muted = false;
-        audio.volume = 0;
-        fadeVolumeTo(audio, targetVolumeRef.current, 320);
-      }
-    }
-  }, [fadeVolumeTo, isMusicMuted]);
-
-  const handleVolumeChange = useCallback(
-    (v: number) => {
-      const clamped = Math.max(0, Math.min(1, v));
-      cancelFade();
-      targetVolumeRef.current = clamped;
-      setMusicVolume(clamped);
-
-      const audio = audioRef.current;
-      if (audio) {
-        audio.volume = clamped;
-        if (clamped > 0.01 && audio.muted) {
-          audio.muted = false;
-          setIsMusicMuted(false);
-        } else if (clamped <= 0.01) {
-          audio.muted = true;
-          setIsMusicMuted(true);
-        }
-      }
-
-      if (videoRef.current && !isVideoMuted) {
-        videoRef.current.volume = clamped;
-      }
-    },
-    [cancelFade, isVideoMuted]
-  );
-
-  const handleToggleVideo = useCallback(() => {
-    const vid = videoRef.current;
-    if (!vid) return;
-    if (vid.paused) {
-      void vid.play().catch(() => {});
-      setIsVideoPlaying(true);
-    } else {
-      vid.pause();
-      setIsVideoPlaying(false);
-    }
-  }, []);
-
-  const handleToggleVideoMute = useCallback(() => {
-    const vid = videoRef.current;
-    const nextMuted = !isVideoMuted;
-    setIsVideoMuted(nextMuted);
-    if (vid) {
-      vid.muted = nextMuted;
-      if (!nextMuted) {
-        vid.volume = musicVolume;
-      }
-    }
-  }, [isVideoMuted, musicVolume]);
-
   const handleOpeningComplete = useCallback(
     (withSound: boolean) => {
       setIntroDone(true);
-      // Ensure background video plays muted smoothly without interfering with music
+      // Ensure background video plays continuously muted with no unmute/pause controls
       if (videoRef.current) {
         videoRef.current.muted = true;
         void videoRef.current.play().catch(() => {});
-        setIsVideoPlaying(true);
-        setIsVideoMuted(true);
       }
       if (withSound) {
         void playMusic(true);
@@ -282,7 +162,7 @@ export function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="relative min-h-screen w-full bg-[#15100D] text-[#F5EBD7]">
-        {/* Single persistent HTML5 Background Video — stays fixed and playing across ALL sections */}
+        {/* Single persistent HTML5 Background Video — permanently muted, loops continuously across ALL sections */}
         {!videoError ? (
           <video
             ref={videoRef}
@@ -291,7 +171,7 @@ export function App() {
             poster={INVITATION.media.photo1}
             autoPlay
             loop
-            muted={isVideoMuted}
+            muted
             playsInline
             preload="auto"
             onError={() => setVideoError(true)}
@@ -369,35 +249,11 @@ export function App() {
 
         {/* Continuous Scroll Invitation Experience */}
         <main className="relative z-10">
-          <HeroSection
-            isVideoPlaying={isVideoPlaying}
-            onToggleVideo={handleToggleVideo}
-            isVideoMuted={isVideoMuted}
-            onToggleVideoMute={handleToggleVideoMute}
-            introDone={introDone}
-          />
+          <HeroSection introDone={introDone} />
           <ReceptionSection />
           <GallerySection onStoryPlay={pauseMusic} />
           <FinalSection />
         </main>
-
-        {/* Premium circular floating royal music control */}
-        {introDone && (
-          <MediaControls
-            isMusicPlaying={isMusicPlaying}
-            onToggleMusic={handleToggleMusic}
-            isMusicMuted={isMusicMuted}
-            onToggleMusicMute={handleToggleMusicMute}
-            musicVolume={musicVolume}
-            onMusicVolumeChange={handleVolumeChange}
-            musicError={musicError}
-            showCelebrationToast={showCelebrationToast}
-            isVideoPlaying={isVideoPlaying}
-            onToggleVideo={handleToggleVideo}
-            isVideoMuted={isVideoMuted}
-            onToggleVideoMute={handleToggleVideoMute}
-          />
-        )}
       </div>
     </MotionConfig>
   );

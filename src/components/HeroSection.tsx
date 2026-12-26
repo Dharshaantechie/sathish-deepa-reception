@@ -2,27 +2,17 @@ import React, { useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ChevronDown, Pause, Play, Volume2, VolumeX } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { INVITATION } from '../data/invitation';
 import { CholaDivider, TempleBell } from './CholaMotifs';
 
 gsap.registerPlugin(ScrollTrigger);
 
 interface HeroSectionProps {
-  isVideoPlaying: boolean;
-  onToggleVideo: () => void;
-  isVideoMuted: boolean;
-  onToggleVideoMute: () => void;
   introDone: boolean;
 }
 
-export const HeroSection: React.FC<HeroSectionProps> = ({
-  isVideoPlaying,
-  onToggleVideo,
-  isVideoMuted,
-  onToggleVideoMute,
-  introDone,
-}) => {
+export const HeroSection: React.FC<HeroSectionProps> = ({ introDone }) => {
   const sectionRef = useRef<HTMLElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
 
@@ -69,29 +59,6 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
       {/* Hanging antique bronze temple bells */}
       <TempleBell className="absolute top-0 left-5 sm:left-14 lg:left-24 w-8 sm:w-11 opacity-85" />
       <TempleBell delayed className="absolute top-0 right-5 sm:right-14 lg:right-24 w-8 sm:w-11 opacity-85" />
-
-      {/* Top inline subtle video playback controls */}
-      <div className="absolute top-5 left-1/2 z-20 -translate-x-1/2 flex items-center gap-2 rounded-full border border-[#D4AF62]/35 bg-[#15100D]/55 px-3 py-1 backdrop-blur-md">
-        <button
-          type="button"
-          onClick={onToggleVideo}
-          className="inline-flex items-center gap-1.5 text-[11px] font-royal tracking-[0.18em] uppercase text-[#EED290] transition hover:text-[#FFF5D6] cursor-pointer"
-          aria-label={isVideoPlaying ? 'Pause background video' : 'Play background video'}
-        >
-          {isVideoPlaying ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
-          <span>{isVideoPlaying ? 'Pause Film' : 'Play Film'}</span>
-        </button>
-        <span className="h-3 w-px bg-[#D4AF62]/35" />
-        <button
-          type="button"
-          onClick={onToggleVideoMute}
-          className="inline-flex items-center gap-1.5 text-[11px] font-royal tracking-[0.18em] uppercase text-[#EED290] transition hover:text-[#FFF5D6] cursor-pointer"
-          aria-label={isVideoMuted ? 'Unmute video' : 'Mute video'}
-        >
-          {isVideoMuted ? <VolumeX className="h-3 w-3" /> : <Volume2 className="h-3 w-3" />}
-          <span>{isVideoMuted ? 'Sound Off' : 'Sound On'}</span>
-        </button>
-      </div>
 
       {/* Main Couple Introduction Typography */}
       <div
